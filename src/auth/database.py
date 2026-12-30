@@ -168,7 +168,10 @@ def initialize_database() -> None:
                     total_questions INTEGER NOT NULL,
                     current_index INTEGER NOT NULL DEFAULT 0,
                     started_at INTEGER NOT NULL,
-                    completed_at INTEGER
+                    completed_at INTEGER,
+                    personalized_learning INTEGER NOT NULL DEFAULT 0
+                        CHECK (personalized_learning IN (0, 1)),
+                    personalized_learning_consent_at INTEGER
                 );
                 CREATE TABLE IF NOT EXISTS technical_session_questions (
                     session_id TEXT NOT NULL REFERENCES technical_interview_sessions(id) ON DELETE CASCADE,
@@ -225,6 +228,35 @@ def initialize_database() -> None:
             ):
                 if column not in columns:
                     connection.execute(f"ALTER TABLE users ADD COLUMN {column} {definition}")
+            technical_question_columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(technical_session_questions)").fetchall()
+            }
+            if "question_json" not in technical_question_columns:
+                connection.execute(
+                    "ALTER TABLE technical_session_questions ADD COLUMN question_json TEXT"
+                )
+            technical_session_columns = {
+                row["name"]
+                for row in connection.execute(
+                    "PRAGMA table_info(technical_interview_sessions)"
+                ).fetchall()
+            }
+            if "personalized_learning" not in technical_session_columns:
+                connection.execute(
+                    """
+                    ALTER TABLE technical_interview_sessions
+                    ADD COLUMN personalized_learning INTEGER NOT NULL DEFAULT 0
+                        CHECK (personalized_learning IN (0, 1))
+                    """
+                )
+            if "personalized_learning_consent_at" not in technical_session_columns:
+                connection.execute(
+                    """
+                    ALTER TABLE technical_interview_sessions
+                    ADD COLUMN personalized_learning_consent_at INTEGER
+                    """
+                )
             from src.aptitude.bank import QUESTION_BANK
 
             connection.executemany(

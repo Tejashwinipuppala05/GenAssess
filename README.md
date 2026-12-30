@@ -40,6 +40,10 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Keep this terminal open. The backend loads `.env`, validates the JWT secret, and creates the SQLite database and tables at startup. `JWT_SECRET` must be a random value of at least 32 bytes. Keep it stable between restarts so existing sessions remain valid. The example sets `COOKIE_SECURE=false` only for local HTTP; use `true` when serving over HTTPS.
 
+For model-generated technical interview questions and AI-assisted answer evaluation, configure `OPENAI_API_KEY`, `OPENAI_BASE_URL`, and `OPENAI_MODEL` in the private backend `.env`. The configured Gemini model is accessed through Google's OpenAI-compatible endpoint. It generates a question, key concepts, and ideal answer for the role, topic, and target difficulty; the backend validates the structure and persists the question with the session. The frontend shows whether a question came from the model or curated-bank fallback. Model output may still be inaccurate and should be reviewed; Gemini is hosted and pretrained, not trained by GenAssess.
+
+The technical interview also offers optional, candidate-specific adaptation learned from answer history. Candidates must explicitly opt in when starting each session. Only scores from that candidate's opted-in sessions are used; non-opted-in sessions are excluded, and no candidate data is shared across accounts or sent to Gemini for this learner model. GenAssess fits a small logistic-regression model from topic, question difficulty, and the existing score label (score >= 60 is treated as success). It activates after at least eight scored answers with both success and unsuccessful outcomes; until then the existing heuristic is used. It selects a question near a target estimated success probability while favoring less-practiced topics. This is an initial personalized learning baseline, not a validated interview or hiring model: its labels inherit the current evaluator's limitations, and it has not yet been evaluated on independent candidate data.
+
 To enable Google sign-in, create a Supabase project and set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `.env`. Configure the Google provider in Supabase Auth and allow `http://localhost:3000/auth/callback` as a redirect URL. Use the same project URL and publishable/anon key in `frontend/.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Supabase provider buttons remain unavailable until those frontend values are set. The backend validates the Supabase access token with the Supabase Auth user endpoint, then issues GenAssess's HttpOnly session cookie. Email/password sign-in works without an external provider. Phone numbers are optional contact details; SMS OTP is intentionally not used to avoid SMS charges. Hosted free-tier limits apply and may change.
 
 Company verification uses no third-party registry API. Recruiters submit a CIN or GSTIN, website, and LinkedIn URL; a reviewer checks the identifier in the official MCA/GST portals and manually reviews the social links. Set `VERIFICATION_ADMIN_EMAILS` to a comma-separated list of reviewer account emails. Reviewers sign in to GenAssess and open `/admin/verifications`. This trades API fees for manual review time.
@@ -121,20 +125,20 @@ npx tsc --noEmit
 npm run build
 ```
 
-## Four-round question-bank foundations
+## Practice rounds and question banks
 
-The aptitude test remains the only round connected to the candidate assessment flow. Separate typed data banks are now ready for the other rounds under `src/question_banks/`; their shared metadata includes question ID, prompt, category, topic, difficulty, source, and license. Optional fields support explanations, coding reference solutions and test cases, and behavioral follow-up/evaluation dimensions.
+The candidate flow includes the persisted aptitude assessment and adaptive technical interview. Technical, coding, and behavioral question-bank practice is also exposed through the candidate practice API and frontend. Typed banks under `src/question_banks/` share question ID, prompt, category, topic, difficulty, source, and license metadata. Optional fields support explanations, coding reference solutions and test cases, and behavioral follow-up/evaluation dimensions.
 
 | Round | Current bank | Source and handling |
 | --- | ---: | --- |
-| Aptitude & Reasoning | 71 | Original GenAssess questions. The 1,769-row Apache-2.0 dataset was screened but not imported because its records do not satisfy the current multiple-choice schema. |
-| Technical Concepts | 20 | Original GenAssess question/answer records across Python, Java, C/C++, OOP, DBMS, SQL, operating systems, networks, DSA, and software engineering. |
-| Coding Challenge | 5 | Selected from the sanitized MBPP train split; each retains its task ID, reference solution, three test cases, source, attribution, and CC-BY-4.0 metadata. |
-| Behavioral / HR | 50 | Original GenAssess prompts, five in each of the ten requested categories, with structured follow-up dimensions and deterministic evaluation criteria. |
+| Aptitude & Reasoning | 221 | 71 original questions plus 150 validated multiple-choice records imported from an Apache-2.0 dataset; records without four usable choices or a single answer key were excluded. |
+| Technical Concepts | 1,593 | Validated technical interview Q&A records from the MIT-licensed FAQGURU repository. |
+| Coding Challenge | 120 | Sanitized MBPP train tasks; task IDs, reference solutions, tests, source, attribution, and CC-BY-4.0 metadata are retained. |
+| Behavioral / HR | 70 | Original GenAssess prompts across ten categories, with structured follow-up dimensions and evaluation criteria. |
 
-`src/question_banks/source_audit.py` records the source revisions, licenses, inspected/imported/filtered counts, and selection decisions. Stack Overflow is not copied into the technical bank: a public post sample contains HTML, tags, and a post-specific content license, while the official licensing page documents date-dependent CC BY-SA terms. The data.stackexchange.com interface returned HTTP 403 during inspection, so a public Stack Exchange API question sample and official licensing guidance were used instead. HumanEval's MIT license and prompt/solution/test schema were inspected, but its 164-task set was not imported; MBPP is the initial source and no isolated execution sandbox exists.
+`src/question_banks/source_audit.py` records the source revisions, licenses, inspected/imported/filtered counts, and selection decisions. Stack Overflow is not copied into the technical bank: a public post sample contains HTML, tags, and a post-specific content license, while the official licensing page documents date-dependent CC BY-SA terms. The data.stackexchange.com interface returned HTTP 403 during inspection, so a public Stack Exchange API question sample and official licensing guidance were used instead. HumanEval's MIT license and prompt/solution/test schema were inspected, but its 164-task set was not imported; MBPP is the initial coding source.
 
-MBPP solutions and test cases are stored as inert question-bank data only. GenAssess does not compile or execute candidate submissions; safe code execution requires a separately designed sandbox and is not part of this data-layer work.
+MBPP reference solutions and test cases are stored as question-bank data. Coding practice includes a Python test-runner endpoint; it is not an isolated security sandbox and should not be exposed to untrusted users in a production deployment without additional isolation.
 
 To run focused bank and aptitude validation:
 
@@ -142,6 +146,22 @@ To run focused bank and aptitude validation:
 .\.venv\Scripts\python.exe -m pytest tests\test_question_banks.py tests\test_aptitude.py -q
 ```
 
+### Reproducible technical-selector evaluation
+
+Run the offline, seeded policy-alignment benchmark from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.evaluate_technical_selector --trials 1000 --seed 2026 --json-out reports\technical-selector.json
+```
+
+It compares the adaptive selector against uniform-random and target-difficulty-only policies over repeated one-step recommendations for a fixed synthetic history. The JSON report records the seed, scenario, question-bank count and SHA-256, target-difficulty match rate, weak-topic recommendation rate, preferred-role-category rate, and question diversity. Repeating the same command against an unchanged bank produces the same report. Run its unit tests with:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\test_technical_adaptive.py -q
+```
+
+This benchmark evaluates only the adaptive selector's alignment with its declared heuristics. It does not evaluate the quality of LLM-generated questions or demonstrate improved learning, hiring outcomes, assessment validity, fairness, or superiority for real candidates. Such claims require independent question review and a separately designed study with participants, a validated protocol, and appropriate baselines. See [INTERVIEW_NOTES.md](./INTERVIEW_NOTES.md) for precise method details, the current benchmark results, research framing, literature starting points, and evaluation requirements. GenAssess uses a hosted pretrained LLM to generate questions when configured, but does not train its own model; adaptive selection remains heuristic.
+
 ## Existing interview logic
 
-`app.py` now starts the FastAPI backend; it no longer launches a Gradio interface. The interview domain code remains in `src/interview.py`, `src/evaluator.py`, `src/question_generator.py`, and `src/question_bank.py`, with its existing tests. It is not connected to the authenticated dashboard or API yet.
+`app.py` starts the FastAPI backend; it no longer launches a Gradio interface. The older in-memory domain prototype in `src/interview.py` is separate from the authenticated dashboard. The configured question generator and answer evaluator are used by the persisted technical interview flow.

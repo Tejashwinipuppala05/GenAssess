@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import random
 import sqlite3
 import time
@@ -16,11 +17,12 @@ from src.auth.database import get_database
 from src.auth.models import User, UserRole
 from src.evaluator import AnswerEvaluator
 from src.models import Question
+from src.question_generator import QuestionGenerationError, QuestionGenerator
 from src.question_banks import TECHNICAL_QUESTIONS
 from src.technical.adaptive import select_next_technical_question
 
 router = APIRouter(prefix="/candidate/practice/technical", tags=["candidate technical interview"])
-evaluator = AnswerEvaluator()
+logger = logging.getLogger(__name__)
 
 
 class TechnicalSessionCreateRequest(BaseModel):
@@ -29,6 +31,7 @@ class TechnicalSessionCreateRequest(BaseModel):
     experience_level: str = Field(alias="experienceLevel")
     topic: str | None = None
     total_questions: int = Field(default=5, alias="totalQuestions", ge=1, le=10)
+    personalized_learning: bool = Field(default=False, alias="personalizedLearning")
 
 
 class TechnicalQuestionResponse(BaseModel):
@@ -39,6 +42,8 @@ class TechnicalQuestionResponse(BaseModel):
     difficulty: str
     source: str
     license: str
+    generation_method: str = Field(serialization_alias="generationMethod")
+    adaptation_method: str = Field(serialization_alias="adaptationMethod")
     options: list[str] | None = None
 
     model_config = ConfigDict(populate_by_name=True)
@@ -102,6 +107,8 @@ def _question_response(q: dict[str, Any]) -> TechnicalQuestionResponse:
         difficulty=q["difficulty"],
         source=q["source"],
         license=q["license"],
+        generation_method=q.get("_generation_method", "Question bank"),
+        adaptation_method=q.get("_adaptation_method", "Heuristic cold-start policy"),
         options=q.get("_options"),
     )
 
@@ -116,32 +123,181 @@ def _load_session(connection, session_id, user_id):
     return row
 
 
-def _ensure_options(question, bank):
+def _session_question(connection, session_id: str, question_id: str) -> dict[str, Any] | None:
+    row = connection.execute(
+        """
+        SELECT question_json FROM technical_session_questions
+        WHERE session_id = ? AND question_id = ?
+        """,
+        (session_id, question_id),
+    ).fetchone()
+    if row is None:
+        return None
+    if row["question_json"]:
+        try:
+            question = json.loads(row["question_json"])
+        except json.JSONDecodeError as exc:
+            logger.exception("Stored technical question JSON is invalid.")
+            raise HTTPException(status_code=500, detail="Stored question data is unavailable.") from exc
+        if not isinstance(question, dict):
+            raise HTTPException(status_code=500, detail="Stored question data is unavailable.")
+        if question.get("_options") and isinstance(question.get("_correct_option_index"), int):
+            from src.rounds.routes import _TECHNICAL_OPTION_ANSWERS, _TECHNICAL_OPTIONS_CACHE
+
+            _TECHNICAL_OPTIONS_CACHE[question_id] = question["_options"]
+            _TECHNICAL_OPTION_ANSWERS[question_id] = question["_correct_option_index"]
+        return question
+    question = next(
+        (dict(item) for item in TECHNICAL_QUESTIONS if item["id"] == question_id),
+        None,
+    )
+    if question is not None:
+        _ensure_options(question, TECHNICAL_QUESTIONS, allow_llm=False)
+    return question
+
+
+def _candidate_performance_history(
+    connection: sqlite3.Connection, user_id: int
+) -> list[dict[str, Any]]:
+    rows = connection.execute(
+        """
+        SELECT session.id AS session_id, answer.question_id, answer.score
+        FROM technical_session_answers AS answer
+        JOIN technical_interview_sessions AS session
+            ON session.id = answer.session_id
+        WHERE session.user_id = ? AND session.personalized_learning = 1
+        ORDER BY answer.answered_at, answer.id
+        """,
+        (user_id,),
+    ).fetchall()
+    examples = []
+    for row in rows:
+        question = _session_question(
+            connection, row["session_id"], row["question_id"]
+        )
+        if question is None:
+            continue
+        examples.append(
+            {
+                "topic": question["topic"],
+                "difficulty": question["difficulty"],
+                "score": row["score"],
+            }
+        )
+    return examples
+
+
+def _generate_session_question(
+    bank: list[dict[str, Any]],
+    used_ids: set[str],
+    history: list[dict[str, Any]],
+    target_role: str,
+    experience_level: str,
+    requested_topic: str,
+    used_prompts: set[str],
+    performance_history: list[dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    if requested_topic.lower() != "general":
+        matching_questions = [
+            question
+            for question in bank
+            if requested_topic.lower() in question["topic"].lower()
+        ]
+        if matching_questions:
+            bank = matching_questions
+
+    seed = select_next_technical_question(
+        bank,
+        used_ids,
+        history,
+        target_role,
+        experience_level,
+        performance_history=performance_history,
+    )
+    if seed is None:
+        return None
+
+    generator = QuestionGenerator()
+    topic = requested_topic if requested_topic.lower() != "general" else seed["topic"]
+    if generator.is_configured:
+        try:
+            generated = generator.generate_with_model(
+                role=target_role,
+                topic=topic,
+                difficulty=seed["difficulty"],
+                job_description="",
+                used_prompts=used_prompts,
+            )
+        except QuestionGenerationError as exc:
+            logger.warning(
+                "Question generation with model %s failed (%s); using the curated bank.",
+                generator.model,
+                type(exc.__cause__ or exc).__name__,
+            )
+            seed = dict(seed)
+            seed["_generation_method"] = "Question bank fallback (model request failed)"
+            _ensure_options(seed, TECHNICAL_QUESTIONS, allow_llm=False)
+            return seed
+
+        return {
+            "id": f"generated-{uuid.uuid4()}",
+            "question": generated.prompt,
+            "topic": generated.topic,
+            "category": seed["category"],
+            "difficulty": generated.difficulty,
+            "source": f"LLM-generated ({generator.model})",
+            "license": "AI-generated; review provider terms before redistribution",
+            "correct_answer": generated.ideal_answer,
+            "key_concepts": generated.key_concepts,
+            "_generation_method": f"LLM: {generator.model}",
+            "_adaptation_method": seed["_adaptation_method"],
+            "_options": None,
+        }
+
+    logger.info("Question generation model is not configured; using the curated question bank.")
+    seed = dict(seed)
+    seed["_generation_method"] = "Question bank fallback (model not configured)"
+    _ensure_options(seed, TECHNICAL_QUESTIONS, allow_llm=False)
+    return seed
+
+
+def _ensure_options(question, bank, allow_llm: bool = True):
     if question.get("_options"):
+        if isinstance(question.get("_correct_option_index"), int):
+            from src.rounds.routes import _TECHNICAL_OPTION_ANSWERS, _TECHNICAL_OPTIONS_CACHE
+
+            _TECHNICAL_OPTIONS_CACHE[question["id"]] = question["_options"]
+            _TECHNICAL_OPTION_ANSWERS[question["id"]] = question["_correct_option_index"]
         return
-    # Try LLM-generated distractors first.
-    try:
-        from src.rounds.routes import _llm_distractors, _truncate_option
-        distractors = _llm_distractors(question)
+    from src.rounds.routes import (
+        _TECHNICAL_OPTION_ANSWERS,
+        _TECHNICAL_OPTIONS_CACHE,
+        _llm_distractors,
+        _truncate_option,
+        _word_overlap,
+    )
+    if allow_llm:
+        try:
+            distractors = _llm_distractors(question)
+        except Exception as exc:
+            logger.warning("Technical distractor generation failed (%s).", type(exc).__name__)
+            distractors = None
         if distractors is not None:
             correct = _truncate_option(question["correct_answer"])
             options = distractors + [correct]
-            rng = random.SystemRandom()
-            rng.shuffle(options)
+            random.SystemRandom().shuffle(options)
             options.append("I don't know")
             question["_options"] = options
-            from src.rounds.routes import _TECHNICAL_OPTION_ANSWERS, _TECHNICAL_OPTIONS_CACHE
+            question["_correct_option_index"] = options.index(correct)
             _TECHNICAL_OPTIONS_CACHE[question["id"]] = options
             _TECHNICAL_OPTION_ANSWERS[question["id"]] = options.index(correct)
             return
-    except Exception:
-        pass
     # Fallback: same-category distractors with word overlap.
     rng = random.SystemRandom()
     all_answers = [q["correct_answer"] for q in bank]
     correct = question["correct_answer"]
     same_topic = [q["correct_answer"] for q in bank if q["topic"] == question["topic"] and q["correct_answer"] != correct]
-    candidates = [a for a in same_topic if __import__("src.rounds.routes", fromlist=["_word_overlap"])._word_overlap(correct, a) >= 0.15]
+    candidates = [a for a in same_topic if _word_overlap(correct, a) >= 0.15]
     if len(candidates) < 3:
         candidates = same_topic if len(same_topic) >= 3 else [a for a in all_answers if a != correct]
     if len(candidates) < 3:
@@ -152,9 +308,9 @@ def _ensure_options(question, bank):
     rng.shuffle(options)
     options.append("I don't know")
     question["_options"] = options
-    from src.rounds.routes import _TECHNICAL_OPTION_ANSWERS, _TECHNICAL_OPTIONS_CACHE
+    question["_correct_option_index"] = options.index(_truncate_option(correct))
     _TECHNICAL_OPTIONS_CACHE[question["id"]] = options
-    _TECHNICAL_OPTION_ANSWERS[question["id"]] = options.index(_truncate_option(correct))
+    _TECHNICAL_OPTION_ANSWERS[question["id"]] = question["_correct_option_index"]
 @router.post("/sessions", response_model=TechnicalSessionResponse)
 def create_session(
     payload: TechnicalSessionCreateRequest,
@@ -167,22 +323,49 @@ def create_session(
     bank = [q for q in TECHNICAL_QUESTIONS if topic.lower() in q["topic"].lower() or topic.lower() == "general"]
     if not bank:
         bank = TECHNICAL_QUESTIONS
-    first = select_next_technical_question(bank, set(), [], payload.target_role, payload.experience_level)
+    first = _generate_session_question(
+        bank=bank,
+        used_ids=set(),
+        history=[],
+        target_role=payload.target_role,
+        experience_level=payload.experience_level,
+        requested_topic=topic,
+        used_prompts=set(),
+        performance_history=(
+            _candidate_performance_history(connection, user.id)
+            if payload.personalized_learning
+            else []
+        ),
+    )
     if first is None:
         raise HTTPException(status_code=400, detail="No questions available.")
-    _ensure_options(first, TECHNICAL_QUESTIONS)
     with connection:
         connection.execute(
             """
             INSERT INTO technical_interview_sessions
-            (id, user_id, target_role, experience_level, topic, status, total_questions, current_index, started_at)
-            VALUES (?, ?, ?, ?, ?, 'IN_PROGRESS', ?, 0, ?)
+            (id, user_id, target_role, experience_level, topic, status, total_questions,
+             current_index, started_at, personalized_learning, personalized_learning_consent_at)
+            VALUES (?, ?, ?, ?, ?, 'IN_PROGRESS', ?, 0, ?, ?, ?)
             """,
-            (session_id, user.id, payload.target_role, payload.experience_level, topic, payload.total_questions, now),
+            (
+                session_id,
+                user.id,
+                payload.target_role,
+                payload.experience_level,
+                topic,
+                payload.total_questions,
+                now,
+                int(payload.personalized_learning),
+                now if payload.personalized_learning else None,
+            ),
         )
         connection.execute(
-            "INSERT INTO technical_session_questions (session_id, question_id, position, difficulty) VALUES (?, ?, 0, ?)",
-            (session_id, first["id"], first["difficulty"]),
+            """
+            INSERT INTO technical_session_questions
+                (session_id, question_id, position, difficulty, question_json)
+            VALUES (?, ?, 0, ?, ?)
+            """,
+            (session_id, first["id"], first["difficulty"], json.dumps(first)),
         )
     return TechnicalSessionResponse(
         id=session_id,
@@ -231,10 +414,9 @@ def get_session(
             current_index=current_index,
             question=None,
         )
-    q = next((x for x in TECHNICAL_QUESTIONS if x["id"] == row["question_id"]), None)
+    q = _session_question(connection, session_id, row["question_id"])
     if q is None:
         raise HTTPException(status_code=404, detail="Question not found.")
-    _ensure_options(q, TECHNICAL_QUESTIONS)
     return TechnicalSessionResponse(
         id=session_id,
         status=session["status"],
@@ -256,29 +438,44 @@ def submit_answer(
     session = _load_session(connection, session_id, user.id)
     if session["status"] != "IN_PROGRESS":
         raise HTTPException(status_code=409, detail="Session already completed.")
-    q = next((x for x in TECHNICAL_QUESTIONS if x["id"] == question_id), None)
+    current_question = connection.execute(
+        """
+        SELECT question_id FROM technical_session_questions
+        WHERE session_id = ? AND position = ?
+        """,
+        (session_id, session["current_index"]),
+    ).fetchone()
+    if current_question is None or current_question["question_id"] != question_id:
+        raise HTTPException(status_code=409, detail="Question is not the current question for this session.")
+    q = _session_question(connection, session_id, question_id)
     if q is None:
         raise HTTPException(status_code=404, detail="Question not found.")
 
     if payload.selected_answer is not None:
+        if not q.get("_options"):
+            raise HTTPException(status_code=400, detail="This question requires a written answer.")
         from src.rounds.routes import _TECHNICAL_OPTION_ANSWERS
         correct_index = _TECHNICAL_OPTION_ANSWERS.get(question_id)
         if correct_index is None:
             _ensure_options(q, TECHNICAL_QUESTIONS)
             correct_index = _TECHNICAL_OPTION_ANSWERS.get(question_id)
+        if correct_index is None:
+            raise HTTPException(status_code=400, detail="Multiple-choice options are unavailable.")
         is_correct = payload.selected_answer == correct_index
         score = 100 if is_correct else 0
         evaluation = None
     else:
+        if not payload.answer.strip():
+            raise HTTPException(status_code=422, detail="A written answer is required.")
         question_obj = Question(
             prompt=q["question"],
             topic=q["topic"],
             difficulty=q["difficulty"],
-            key_concepts=[q["topic"]],
+            key_concepts=q.get("key_concepts") or [q["topic"]],
             ideal_answer=q["correct_answer"],
-            source="Local question bank",
+            source="LLM-generated" if q.get("_generation_method", "").startswith("LLM:") else "Local question bank",
         )
-        evaluation = evaluator.evaluate(question_obj, payload.answer)
+        evaluation = AnswerEvaluator().evaluate(question_obj, payload.answer)
         score = evaluation.score
         is_correct = score >= 60
 
@@ -315,24 +512,62 @@ def submit_answer(
     ).fetchall()}
     used_ids.add(question_id)
     history_rows = connection.execute(
-        "SELECT question_id, score FROM technical_session_answers WHERE session_id = ?", (session_id,)
+        """
+        SELECT answer.question_id, answer.score
+        FROM technical_session_answers AS answer
+        WHERE answer.session_id = ?
+        ORDER BY answer.answered_at, answer.id
+        """,
+        (session_id,),
     ).fetchall()
     history = []
     for hr in history_rows:
-        hq = next((x for x in TECHNICAL_QUESTIONS if x["id"] == hr["question_id"]), None)
+        hq = _session_question(connection, session_id, hr["question_id"])
         if hq:
             history.append({"question_id": hr["question_id"], "topic": hq["topic"], "difficulty": hq["difficulty"], "score": hr["score"]})
-    bank = TECHNICAL_QUESTIONS
     target_role = session["target_role"]
     experience = session["experience_level"]
     next_response = None
     if current_index < session["total_questions"]:
-        next_q = select_next_technical_question(bank, used_ids, history, target_role, experience)
+        used_prompts: set[str] = set()
+        delivered_rows = connection.execute(
+            "SELECT question_id FROM technical_session_questions WHERE session_id = ?",
+            (session_id,),
+        ).fetchall()
+        for delivered_row in delivered_rows:
+            delivered_question = _session_question(
+                connection, session_id, delivered_row["question_id"]
+            )
+            if delivered_question:
+                used_prompts.add(delivered_question["question"])
+        next_q = _generate_session_question(
+            bank=TECHNICAL_QUESTIONS,
+            used_ids=used_ids,
+            history=history,
+            target_role=target_role,
+            experience_level=experience,
+            requested_topic=session["topic"],
+            used_prompts=used_prompts,
+            performance_history=(
+                _candidate_performance_history(connection, user.id)
+                if session["personalized_learning"]
+                else []
+            ),
+        )
         if next_q is not None:
-            _ensure_options(next_q, TECHNICAL_QUESTIONS)
             connection.execute(
-                "INSERT INTO technical_session_questions (session_id, question_id, position, difficulty) VALUES (?, ?, ?, ?)",
-                (session_id, next_q["id"], current_index, next_q["difficulty"]),
+                """
+                INSERT INTO technical_session_questions
+                    (session_id, question_id, position, difficulty, question_json)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    session_id,
+                    next_q["id"],
+                    current_index,
+                    next_q["difficulty"],
+                    json.dumps(next_q),
+                ),
             )
             connection.commit()
             next_response = _question_response(next_q)
@@ -407,13 +642,15 @@ def _result(connection, session):
     difficulty_progression = []
     answer_list = []
     for r in answers:
-        q = next((x for x in TECHNICAL_QUESTIONS if x["id"] == r["question_id"]), None)
+        q = _session_question(connection, session_id, r["question_id"])
         topic = q["topic"] if q else "Unknown"
         topic_perf.setdefault(topic, []).append(r["score"])
         difficulty_progression.append(q["difficulty"] if q else "Medium")
         answer_list.append({
             "question_id": r["question_id"],
             "question": q["question"] if q else "",
+            "source": q["source"] if q else "Unknown",
+            "generation_method": q.get("_generation_method", "Unknown") if q else "Unknown",
             "answer": r["answer"],
             "score": r["score"],
             "method": r["method"],
