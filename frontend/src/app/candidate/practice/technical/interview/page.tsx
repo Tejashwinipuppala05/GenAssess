@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -19,6 +19,15 @@ type TechnicalQuestion = {
 type TechnicalSessionResponse = {
   id: string;
   question: TechnicalQuestion | null;
+};
+
+type ResearchStudyStatus = {
+  enabled: boolean;
+  consent_version: string | null;
+  protocol_version: string | null;
+  rubric_version: string | null;
+  retention_statement: string | null;
+  consent_text: string | null;
 };
 
 type TechnicalEvaluationResponse = {
@@ -55,8 +64,34 @@ export default function TechnicalInterviewPage() {
   const [topic, setTopic] = useState("General");
   const [count, setCount] = useState(5);
   const [personalizedLearning, setPersonalizedLearning] = useState(false);
+  const [researchStudy, setResearchStudy] = useState<ResearchStudyStatus | null>(null);
+  const [researchConsent, setResearchConsent] = useState(false);
+  const [researchNotice, setResearchNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE}/candidate/research/study-status`, { credentials: "include" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(await res.text());
+        return await res.json() as ResearchStudyStatus;
+      })
+      .then((data) => {
+        if (active) setResearchStudy(data);
+      })
+      .catch(() => {
+        if (active) setResearchStudy({
+          enabled: false,
+          consent_version: null,
+          protocol_version: null,
+          rubric_version: null,
+          retention_statement: null,
+          consent_text: null,
+        });
+      });
+    return () => { active = false; };
+  }, []);
 
   async function start() {
     setLoading(true);
@@ -72,6 +107,8 @@ export default function TechnicalInterviewPage() {
           topic,
           totalQuestions: count,
           personalizedLearning,
+          researchConsent,
+          researchConsentVersion: researchConsent ? researchStudy?.consent_version : null,
         }),
       });
       if (!res.ok) throw new Error(await res.text());
@@ -86,6 +123,22 @@ export default function TechnicalInterviewPage() {
       setError(String(e));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function withdrawResearchConsent() {
+    setResearchNotice(null);
+    try {
+      const res = await fetch(`${API_BASE}/candidate/research/withdraw`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json() as { withdrawnSessions: number };
+      setResearchConsent(false);
+      setResearchNotice(`Research use withdrawn for ${data.withdrawnSessions} session(s). Product practice history is unchanged.`);
+    } catch (e) {
+      setResearchNotice(`Could not withdraw research participation: ${String(e)}`);
     }
   }
 
@@ -173,9 +226,39 @@ export default function TechnicalInterviewPage() {
             <span>
               Use my answers from opted-in technical practice sessions to personalize future questions.
               This trains a private model for my account only; it is not shared with other candidates or sent to Gemini.
-              At least 8 scored answers with both correct and incorrect outcomes are needed.
+              Only LLM-scored written answers are used. Personalization starts after five eligible answers and updates as more feedback is collected.
             </span>
           </label>
+          {researchStudy?.enabled && researchStudy.consent_version && (
+            <section className="space-y-2 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-slate-800">
+              <p className="font-semibold">Optional research participation</p>
+              <p>
+                If you opt in, generated interview questions and their role, topic, and difficulty metadata from this session may be used for expert question-quality review under protocol {researchStudy.protocol_version}. Your interview answers and identity are not shown to expert reviewers. Question generation may involve an external AI provider.
+              </p>
+              <p>{researchStudy.retention_statement}</p>
+              <p className="whitespace-pre-wrap">{researchStudy.consent_text}</p>
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={researchConsent}
+                  onChange={(e) => setResearchConsent(e.target.checked)}
+                  className="mt-1"
+                />
+                <span>
+                  I have reviewed the study information above and voluntarily consent to this session being included in the research question-review dataset.
+                </span>
+              </label>
+            </section>
+          )}
+          {researchStudy && !researchStudy.enabled && (
+            <p className="text-sm text-slate-600">Research participation is unavailable; this will not affect practice.</p>
+          )}
+          <div className="space-y-2">
+            <button type="button" onClick={withdrawResearchConsent} className="text-sm text-indigo-700 underline">
+              Withdraw consent for prior research sessions
+            </button>
+            {researchNotice && <p role="status" className="text-sm text-slate-700">{researchNotice}</p>}
+          </div>
           <button onClick={start} disabled={loading} className="rounded bg-indigo-600 px-4 py-2 text-white">
             {loading ? "Starting..." : "Start Interview"}
           </button>

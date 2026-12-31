@@ -1,0 +1,3239 @@
+{
+  "benchmark": "synthetic_personalized_selector_sensitivity_suite",
+  "seed": 2026,
+  "reproducibility": {
+    "python_version": "3.13.15",
+    "python_implementation": "CPython",
+    "python_build": "3.13.15 (tags/v3.13.15:4061bc4, Aug  5 2026, 13:05:39) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "source_sha256": {
+      "scripts\\evaluate_personalized_selector.py": "2fae88084d10afebc1b51775491093b882c512b2f86b35e4b584b9c346bae2dd",
+      "src\\technical\\adaptive.py": "4e31190cede980317503abc694d85753b2100854824835462ea3072f7153343e"
+    }
+  },
+  "simulated_candidates_per_scenario": 200,
+  "questions_per_candidate": 30,
+  "scenarios": {
+    "matched_additive": {
+      "benchmark": "synthetic_personalized_technical_question_selection",
+      "scenario": "matched_additive",
+      "reproducibility": {
+        "python_version": "3.13.15",
+        "python_implementation": "CPython",
+        "python_build": "3.13.15 (tags/v3.13.15:4061bc4, Aug  5 2026, 13:05:39) [MSC v.1944 64 bit (AMD64)]",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "source_sha256": {
+          "scripts\\evaluate_personalized_selector.py": "2fae88084d10afebc1b51775491093b882c512b2f86b35e4b584b9c346bae2dd",
+          "src\\technical\\adaptive.py": "4e31190cede980317503abc694d85753b2100854824835462ea3072f7153343e"
+        }
+      },
+      "seed": 2026,
+      "simulated_candidates": 200,
+      "questions_per_candidate": 30,
+      "warmup_answers_per_candidate": 5,
+      "simulation_design": {
+        "topics": [
+          "SQL",
+          "DBMS",
+          "Data Structures",
+          "Cloud"
+        ],
+        "difficulties": [
+          "Easy",
+          "Medium",
+          "Hard"
+        ],
+        "candidate_ability": "Uniform(0.42, 0.78)",
+        "topic_skill_effect": "Normal(0, 0.13) per topic",
+        "difficulty_effect": {
+          "Easy": 0.12,
+          "Medium": 0.0,
+          "Hard": -0.13
+        },
+        "latent_mean_clipping": [
+          0.12,
+          0.92
+        ],
+        "answer_score_noise": "Normal(0, 18 score points), clipped to [0, 100]",
+        "question_variants_per_topic_difficulty": 30,
+        "target_expected_score": 65.0,
+        "prediction_baselines": [
+          "candidate global mean with prior mean 65 and strength 4",
+          "topic mean shrunk toward candidate global mean with strength 4",
+          "hierarchical Beta score estimator",
+          "fixed population prior of 65"
+        ],
+        "selection_baselines": [
+          "candidate-specific hierarchical score estimator",
+          "current heuristic cold-start selector",
+          "uniform random",
+          "balanced fixed curriculum (round-robin topic/difficulty cells)",
+          "question-bank-order fixed sequence",
+          "difficulty-only heuristic",
+          "role-category-only heuristic",
+          "cold-start heuristic without weak-topic term",
+          "cold-start heuristic without role-category term"
+        ],
+        "shared_question_outcomes_across_policies": true,
+        "question_score_seed": "SHA-256(global seed, candidate index, question ID)"
+      },
+      "score_generation": "Candidate-specific latent topic/difficulty means with Gaussian measurement noise (sd=18), clipped to [0,100].",
+      "prediction_evaluation": {
+        "held_out_responses_per_candidate_cell": 5,
+        "metrics": {
+          "candidate_global": {
+            "rmse": 23.954028566566862,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              23.476960074102173,
+              24.45271223816428
+            ]
+          },
+          "topic_mean": {
+            "rmse": 23.38287200750159,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              22.889522591674066,
+              23.89634531649628
+            ]
+          },
+          "personalized": {
+            "rmse": 23.235703057316826,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              22.757116570980543,
+              23.75776827768307
+            ]
+          },
+          "population_prior": {
+            "rmse": 25.9066963672844,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              25.24161576972969,
+              26.58768668638423
+            ]
+          }
+        },
+        "paired_mse_differences": {
+          "candidate_global": {
+            "personalized_minus_baseline_mean": -33.897588000098786,
+            "candidate_bootstrap_95pct_ci": [
+              -41.89295626407515,
+              -26.201086029512677
+            ]
+          },
+          "topic_mean": {
+            "personalized_minus_baseline_mean": -6.860806751398886,
+            "candidate_bootstrap_95pct_ci": [
+              -12.80446891037831,
+              -0.5246522587159652
+            ]
+          },
+          "population_prior": {
+            "personalized_minus_baseline_mean": -131.25902009886423,
+            "candidate_bootstrap_95pct_ci": [
+              -161.98157503644558,
+              -102.58474715676475
+            ]
+          }
+        },
+        "note": "Synthetic within-profile held-out score prediction; not evidence of performance on real candidates."
+      },
+      "policy_evaluation": {
+        "personalized": {
+          "observed_scores": {
+            "mean": 63.17,
+            "candidate_bootstrap_95pct_ci": [
+              62.45816666666666,
+              63.86366666666667
+            ]
+          },
+          "expected_scores": {
+            "mean": 63.74320791601006,
+            "candidate_bootstrap_95pct_ci": [
+              63.000316278474564,
+              64.45833443634439
+            ]
+          },
+          "target_distance": {
+            "mean": 8.442765207719685,
+            "candidate_bootstrap_95pct_ci": [
+              8.037683984106323,
+              8.876367074020568
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.575,
+            "candidate_bootstrap_95pct_ci": [
+              0.55,
+              0.5991666666666666
+            ]
+          }
+        },
+        "heuristic": {
+          "observed_scores": {
+            "mean": 55.4745,
+            "candidate_bootstrap_95pct_ci": [
+              54.442,
+              56.574333333333335
+            ]
+          },
+          "expected_scores": {
+            "mean": 55.17396346313561,
+            "candidate_bootstrap_95pct_ci": [
+              53.99645506883039,
+              56.36699491569635
+            ]
+          },
+          "target_distance": {
+            "mean": 12.204999994477847,
+            "candidate_bootstrap_95pct_ci": [
+              11.385888238790725,
+              13.069724172036016
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.35708333333333336,
+            "candidate_bootstrap_95pct_ci": [
+              0.34125,
+              0.3729166666666666
+            ]
+          }
+        },
+        "uniform_random": {
+          "observed_scores": {
+            "mean": 57.46866666666667,
+            "candidate_bootstrap_95pct_ci": [
+              55.79416666666667,
+              59.045
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.00032069123829,
+            "candidate_bootstrap_95pct_ci": [
+              56.41501804384118,
+              59.66123740941312
+            ]
+          },
+          "target_distance": {
+            "mean": 16.05678020858319,
+            "candidate_bootstrap_95pct_ci": [
+              15.287890971238248,
+              16.80284783935215
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.93875,
+            "candidate_bootstrap_95pct_ci": [
+              0.9304166666666667,
+              0.9479166666666667
+            ]
+          }
+        },
+        "fixed_sequence": {
+          "observed_scores": {
+            "mean": 57.62766666666666,
+            "candidate_bootstrap_95pct_ci": [
+              56.11716666666666,
+              59.15566666666667
+            ]
+          },
+          "expected_scores": {
+            "mean": 57.9965731935534,
+            "candidate_bootstrap_95pct_ci": [
+              56.43432017531838,
+              59.60539572593223
+            ]
+          },
+          "target_distance": {
+            "mean": 16.11941963907308,
+            "candidate_bootstrap_95pct_ci": [
+              15.460586505839661,
+              16.813888416361575
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 1.0,
+            "candidate_bootstrap_95pct_ci": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "bank_order_fixed": {
+          "observed_scores": {
+            "mean": 69.3865,
+            "candidate_bootstrap_95pct_ci": [
+              67.35966666666667,
+              71.2815
+            ]
+          },
+          "expected_scores": {
+            "mean": 70.3388192415952,
+            "candidate_bootstrap_95pct_ci": [
+              68.2120331517475,
+              72.57104215382459
+            ]
+          },
+          "target_distance": {
+            "mean": 13.19502039208593,
+            "candidate_bootstrap_95pct_ci": [
+              11.990043590874565,
+              14.51600900620388
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.08333333333333331,
+            "candidate_bootstrap_95pct_ci": [
+              0.08333333333333331,
+              0.08333333333333331
+            ]
+          }
+        },
+        "difficulty_only": {
+          "observed_scores": {
+            "mean": 57.99433333333334,
+            "candidate_bootstrap_95pct_ci": [
+              57.1655,
+              58.80133333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.33713980806756,
+            "candidate_bootstrap_95pct_ci": [
+              57.48144334707249,
+              59.21677964953669
+            ]
+          },
+          "target_distance": {
+            "mean": 12.825139637866972,
+            "candidate_bootstrap_95pct_ci": [
+              12.308057488388279,
+              13.381791514105533
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.7741666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.7554166666666667,
+              0.7929166666666667
+            ]
+          }
+        },
+        "role_only": {
+          "observed_scores": {
+            "mean": 57.77183333333333,
+            "candidate_bootstrap_95pct_ci": [
+              56.07533333333334,
+              59.6275
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.09142006075127,
+            "candidate_bootstrap_95pct_ci": [
+              56.266837092961886,
+              59.85226831246593
+            ]
+          },
+          "target_distance": {
+            "mean": 16.389139034246977,
+            "candidate_bootstrap_95pct_ci": [
+              15.599757703863775,
+              17.19903580101667
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.7308333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              0.7258333333333333,
+              0.7358333333333333
+            ]
+          }
+        },
+        "no_weak_topic": {
+          "observed_scores": {
+            "mean": 58.011833333333335,
+            "candidate_bootstrap_95pct_ci": [
+              57.11533333333334,
+              58.90133333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.3210657877416,
+            "candidate_bootstrap_95pct_ci": [
+              57.40544544047143,
+              59.23541084309031
+            ]
+          },
+          "target_distance": {
+            "mean": 12.575367074665474,
+            "candidate_bootstrap_95pct_ci": [
+              11.987120383667934,
+              13.217534216623815
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.5966666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.5816666666666667,
+              0.6116666666666667
+            ]
+          }
+        },
+        "no_role_category": {
+          "observed_scores": {
+            "mean": 55.48533333333334,
+            "candidate_bootstrap_95pct_ci": [
+              54.43066666666667,
+              56.53516666666666
+            ]
+          },
+          "expected_scores": {
+            "mean": 55.32452831314969,
+            "candidate_bootstrap_95pct_ci": [
+              54.21364933523094,
+              56.430435651238206
+            ]
+          },
+          "target_distance": {
+            "mean": 11.683202688960613,
+            "candidate_bootstrap_95pct_ci": [
+              10.836122082686716,
+              12.558404515531857
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.37375,
+            "candidate_bootstrap_95pct_ci": [
+              0.35416666666666663,
+              0.39458333333333334
+            ]
+          }
+        }
+      },
+      "paired_expected_score_differences": {
+        "heuristic": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 7.695499999999999,
+            "candidate_bootstrap_95pct_ci": [
+              6.726,
+              8.652
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 8.569244452874456,
+            "candidate_bootstrap_95pct_ci": [
+              7.530129856736051,
+              9.677604424231035
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -3.7622347867581603,
+            "candidate_bootstrap_95pct_ci": [
+              -4.6360634800334815,
+              -2.8979516827417746
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.21791666666666668,
+            "candidate_bootstrap_95pct_ci": [
+              0.19083333333333333,
+              0.24416666666666667
+            ]
+          }
+        },
+        "uniform_random": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 5.701333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              4.4005,
+              7.0071666666666665
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 5.742887224771773,
+            "candidate_bootstrap_95pct_ci": [
+              4.414550482403263,
+              7.135363843777369
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -7.614015000863507,
+            "candidate_bootstrap_95pct_ci": [
+              -8.31441198355441,
+              -6.94036684921801
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.36375,
+            "candidate_bootstrap_95pct_ci": [
+              -0.39125,
+              -0.3375
+            ]
+          }
+        },
+        "fixed_sequence": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 5.542333333333334,
+            "candidate_bootstrap_95pct_ci": [
+              4.359333333333333,
+              6.795833333333333
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 5.746634722456661,
+            "candidate_bootstrap_95pct_ci": [
+              4.463097974013462,
+              7.035640204896474
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -7.676654431353394,
+            "candidate_bootstrap_95pct_ci": [
+              -8.34119888167735,
+              -7.032045953996092
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.425,
+            "candidate_bootstrap_95pct_ci": [
+              -0.45041666666666663,
+              -0.39875
+            ]
+          }
+        },
+        "bank_order_fixed": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": -6.2165,
+            "candidate_bootstrap_95pct_ci": [
+              -7.878833333333334,
+              -4.5925
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": -6.595611325585143,
+            "candidate_bootstrap_95pct_ci": [
+              -8.464756356363988,
+              -4.649316174970497
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -4.752255184366246,
+            "candidate_bootstrap_95pct_ci": [
+              -6.026742811863318,
+              -3.497448245771878
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.49166666666666664,
+            "candidate_bootstrap_95pct_ci": [
+              0.4675,
+              0.5166666666666666
+            ]
+          }
+        },
+        "difficulty_only": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 5.175666666666666,
+            "candidate_bootstrap_95pct_ci": [
+              4.536333333333332,
+              5.831666666666666
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 5.406068107942502,
+            "candidate_bootstrap_95pct_ci": [
+              4.681890545305089,
+              6.140699195205914
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -4.382374430147286,
+            "candidate_bootstrap_95pct_ci": [
+              -4.908475375630474,
+              -3.8239993119350077
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.1991666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              -0.2275,
+              -0.1691666666666667
+            ]
+          }
+        },
+        "role_only": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 5.398166666666666,
+            "candidate_bootstrap_95pct_ci": [
+              3.9953333333333334,
+              6.790666666666666
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 5.6517878552587915,
+            "candidate_bootstrap_95pct_ci": [
+              4.256913588472858,
+              7.117243180172165
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -7.946373826527291,
+            "candidate_bootstrap_95pct_ci": [
+              -8.713686147274863,
+              -7.211892239079907
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.15583333333333332,
+            "candidate_bootstrap_95pct_ci": [
+              -0.18166666666666664,
+              -0.13
+            ]
+          }
+        },
+        "no_weak_topic": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 5.158166666666666,
+            "candidate_bootstrap_95pct_ci": [
+              4.491,
+              5.842333333333333
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 5.422142128268464,
+            "candidate_bootstrap_95pct_ci": [
+              4.716753557326899,
+              6.165999451080342
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -4.132601866945788,
+            "candidate_bootstrap_95pct_ci": [
+              -4.74498358619599,
+              -3.5477848725993293
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.021666666666666664,
+            "candidate_bootstrap_95pct_ci": [
+              -0.05041666666666667,
+              0.007916666666666667
+            ]
+          }
+        },
+        "no_role_category": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 7.684666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              6.682666666666666,
+              8.764666666666667
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 8.418679602860365,
+            "candidate_bootstrap_95pct_ci": [
+              7.37312285940582,
+              9.50888678825838
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -3.2404374812409262,
+            "candidate_bootstrap_95pct_ci": [
+              -4.142214056740852,
+              -2.401854386847873
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.20125,
+            "candidate_bootstrap_95pct_ci": [
+              0.17625,
+              0.22833333333333333
+            ]
+          }
+        }
+      },
+      "limitations": [
+        "All candidate profiles and response scores are synthetic.",
+        "Synthetic score-generating assumptions are sensitivity scenarios, not validated candidate models.",
+        "The matched_additive scenario shares structure with the estimator and may favor it.",
+        "Policy comparisons use shared per-question synthetic scores to reduce outcome-noise variance.",
+        "This experiment does not validate the answer evaluator or generated questions.",
+        "Results do not establish candidate learning, hiring validity, or fairness."
+      ]
+    },
+    "topic_dominant": {
+      "benchmark": "synthetic_personalized_technical_question_selection",
+      "scenario": "topic_dominant",
+      "reproducibility": {
+        "python_version": "3.13.15",
+        "python_implementation": "CPython",
+        "python_build": "3.13.15 (tags/v3.13.15:4061bc4, Aug  5 2026, 13:05:39) [MSC v.1944 64 bit (AMD64)]",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "source_sha256": {
+          "scripts\\evaluate_personalized_selector.py": "2fae88084d10afebc1b51775491093b882c512b2f86b35e4b584b9c346bae2dd",
+          "src\\technical\\adaptive.py": "4e31190cede980317503abc694d85753b2100854824835462ea3072f7153343e"
+        }
+      },
+      "seed": 2027,
+      "simulated_candidates": 200,
+      "questions_per_candidate": 30,
+      "warmup_answers_per_candidate": 5,
+      "simulation_design": {
+        "topics": [
+          "SQL",
+          "DBMS",
+          "Data Structures",
+          "Cloud"
+        ],
+        "difficulties": [
+          "Easy",
+          "Medium",
+          "Hard"
+        ],
+        "candidate_ability": "Uniform(0.42, 0.78)",
+        "topic_skill_effect": "Normal(0, 0.22) per topic",
+        "difficulty_effect": {
+          "Easy": 0.0,
+          "Medium": 0.0,
+          "Hard": 0.0
+        },
+        "latent_mean_clipping": [
+          0.12,
+          0.92
+        ],
+        "answer_score_noise": "Normal(0, 18 score points), clipped to [0, 100]",
+        "question_variants_per_topic_difficulty": 30,
+        "target_expected_score": 65.0,
+        "prediction_baselines": [
+          "candidate global mean with prior mean 65 and strength 4",
+          "topic mean shrunk toward candidate global mean with strength 4",
+          "hierarchical Beta score estimator",
+          "fixed population prior of 65"
+        ],
+        "selection_baselines": [
+          "candidate-specific hierarchical score estimator",
+          "current heuristic cold-start selector",
+          "uniform random",
+          "balanced fixed curriculum (round-robin topic/difficulty cells)",
+          "question-bank-order fixed sequence",
+          "difficulty-only heuristic",
+          "role-category-only heuristic",
+          "cold-start heuristic without weak-topic term",
+          "cold-start heuristic without role-category term"
+        ],
+        "shared_question_outcomes_across_policies": true,
+        "question_score_seed": "SHA-256(global seed, candidate index, question ID)"
+      },
+      "score_generation": "Candidate-specific latent topic/difficulty means with Gaussian measurement noise (sd=18), clipped to [0,100].",
+      "prediction_evaluation": {
+        "held_out_responses_per_candidate_cell": 5,
+        "metrics": {
+          "candidate_global": {
+            "rmse": 24.914272150518936,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              24.227436492793572,
+              25.577996909960053
+            ]
+          },
+          "topic_mean": {
+            "rmse": 23.17306089877861,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              22.57433913893767,
+              23.80317113717899
+            ]
+          },
+          "personalized": {
+            "rmse": 24.023359138916252,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              23.37414865414244,
+              24.65831516032725
+            ]
+          },
+          "population_prior": {
+            "rmse": 27.384162089305075,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              26.49966980926366,
+              28.2774851545654
+            ]
+          }
+        },
+        "paired_mse_differences": {
+          "candidate_global": {
+            "personalized_minus_baseline_mean": -43.59917247277244,
+            "candidate_bootstrap_95pct_ci": [
+              -54.092432479574946,
+              -32.892988735146176
+            ]
+          },
+          "topic_mean": {
+            "personalized_minus_baseline_mean": 40.13103289884895,
+            "candidate_bootstrap_95pct_ci": [
+              33.1829248577357,
+              47.21041401638964
+            ]
+          },
+          "population_prior": {
+            "personalized_minus_baseline_mean": -172.7705490159823,
+            "candidate_bootstrap_95pct_ci": [
+              -217.83891453729245,
+              -128.72729085532245
+            ]
+          }
+        },
+        "note": "Synthetic within-profile held-out score prediction; not evidence of performance on real candidates."
+      },
+      "policy_evaluation": {
+        "personalized": {
+          "observed_scores": {
+            "mean": 61.923500000000004,
+            "candidate_bootstrap_95pct_ci": [
+              60.78366666666667,
+              63.0525
+            ]
+          },
+          "expected_scores": {
+            "mean": 62.96575469975745,
+            "candidate_bootstrap_95pct_ci": [
+              61.812090188352485,
+              64.1673016810857
+            ]
+          },
+          "target_distance": {
+            "mean": 11.799171970559694,
+            "candidate_bootstrap_95pct_ci": [
+              10.979631003611551,
+              12.730285138928627
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.6025,
+            "candidate_bootstrap_95pct_ci": [
+              0.5779166666666666,
+              0.6254166666666666
+            ]
+          }
+        },
+        "heuristic": {
+          "observed_scores": {
+            "mean": 48.31,
+            "candidate_bootstrap_95pct_ci": [
+              45.914833333333334,
+              50.615
+            ]
+          },
+          "expected_scores": {
+            "mean": 48.25399874251464,
+            "candidate_bootstrap_95pct_ci": [
+              45.833909290323746,
+              50.696063780121264
+            ]
+          },
+          "target_distance": {
+            "mean": 21.94102279094417,
+            "candidate_bootstrap_95pct_ci": [
+              20.136161349690788,
+              23.751011172101713
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.3375,
+            "candidate_bootstrap_95pct_ci": [
+              0.32541666666666663,
+              0.34958333333333336
+            ]
+          }
+        },
+        "uniform_random": {
+          "observed_scores": {
+            "mean": 57.44233333333334,
+            "candidate_bootstrap_95pct_ci": [
+              55.71033333333334,
+              59.28416666666667
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.02668209511566,
+            "candidate_bootstrap_95pct_ci": [
+              56.152501347043454,
+              60.01586508761403
+            ]
+          },
+          "target_distance": {
+            "mean": 18.67352588006478,
+            "candidate_bootstrap_95pct_ci": [
+              17.628876270094544,
+              19.80141338174876
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.94,
+            "candidate_bootstrap_95pct_ci": [
+              0.9316666666666668,
+              0.9479166666666667
+            ]
+          }
+        },
+        "fixed_sequence": {
+          "observed_scores": {
+            "mean": 57.416333333333334,
+            "candidate_bootstrap_95pct_ci": [
+              55.719833333333334,
+              59.095666666666666
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.175695382511385,
+            "candidate_bootstrap_95pct_ci": [
+              56.3671267603614,
+              60.00829714963761
+            ]
+          },
+          "target_distance": {
+            "mean": 18.510743921281016,
+            "candidate_bootstrap_95pct_ci": [
+              17.517567798397828,
+              19.526265920724086
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 1.0,
+            "candidate_bootstrap_95pct_ci": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "bank_order_fixed": {
+          "observed_scores": {
+            "mean": 59.539833333333334,
+            "candidate_bootstrap_95pct_ci": [
+              56.52066666666666,
+              62.49883333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.96591477278535,
+            "candidate_bootstrap_95pct_ci": [
+              56.915853722988494,
+              62.859657020232014
+            ]
+          },
+          "target_distance": {
+            "mean": 18.13663678367884,
+            "candidate_bootstrap_95pct_ci": [
+              16.333579067978828,
+              20.03888450836222
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.08333333333333331,
+            "candidate_bootstrap_95pct_ci": [
+              0.08333333333333331,
+              0.08333333333333331
+            ]
+          }
+        },
+        "difficulty_only": {
+          "observed_scores": {
+            "mean": 57.482166666666664,
+            "candidate_bootstrap_95pct_ci": [
+              55.720333333333336,
+              59.261
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.29656990526376,
+            "candidate_bootstrap_95pct_ci": [
+              56.51522191718067,
+              60.07954199207751
+            ]
+          },
+          "target_distance": {
+            "mean": 18.506549835392228,
+            "candidate_bootstrap_95pct_ci": [
+              17.518379168754333,
+              19.505559955048287
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.7325,
+            "candidate_bootstrap_95pct_ci": [
+              0.7066666666666667,
+              0.75625
+            ]
+          }
+        },
+        "role_only": {
+          "observed_scores": {
+            "mean": 57.98566666666667,
+            "candidate_bootstrap_95pct_ci": [
+              56.00666666666667,
+              59.94966666666667
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.646950471779235,
+            "candidate_bootstrap_95pct_ci": [
+              56.60965565277787,
+              60.626461584750274
+            ]
+          },
+          "target_distance": {
+            "mean": 18.492066467350124,
+            "candidate_bootstrap_95pct_ci": [
+              17.48317943166792,
+              19.624686941440668
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.7266666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.72125,
+              0.7320833333333333
+            ]
+          }
+        },
+        "no_weak_topic": {
+          "observed_scores": {
+            "mean": 58.18333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              56.20783333333334,
+              59.99583333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.785740472897515,
+            "candidate_bootstrap_95pct_ci": [
+              56.76817731640122,
+              60.80677664090298
+            ]
+          },
+          "target_distance": {
+            "mean": 18.273799365485814,
+            "candidate_bootstrap_95pct_ci": [
+              17.222940393367622,
+              19.46042819087346
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.5679166666666666,
+            "candidate_bootstrap_95pct_ci": [
+              0.5475,
+              0.5875
+            ]
+          }
+        },
+        "no_role_category": {
+          "observed_scores": {
+            "mean": 45.55083333333333,
+            "candidate_bootstrap_95pct_ci": [
+              43.35316666666667,
+              47.71033333333334
+            ]
+          },
+          "expected_scores": {
+            "mean": 45.39376427581293,
+            "candidate_bootstrap_95pct_ci": [
+              42.971808278098166,
+              47.66097020486002
+            ]
+          },
+          "target_distance": {
+            "mean": 23.278998948655758,
+            "candidate_bootstrap_95pct_ci": [
+              21.507557808082012,
+              25.131998365655026
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.36333333333333334,
+            "candidate_bootstrap_95pct_ci": [
+              0.3483333333333334,
+              0.37875
+            ]
+          }
+        }
+      },
+      "paired_expected_score_differences": {
+        "heuristic": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 13.613499999999998,
+            "candidate_bootstrap_95pct_ci": [
+              11.3505,
+              15.849666666666668
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 14.711755957242806,
+            "candidate_bootstrap_95pct_ci": [
+              12.621318730383807,
+              16.992941669724306
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -10.141850820384475,
+            "candidate_bootstrap_95pct_ci": [
+              -11.804520806546723,
+              -8.51490811524021
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.265,
+            "candidate_bootstrap_95pct_ci": [
+              0.24083333333333332,
+              0.28833333333333333
+            ]
+          }
+        },
+        "uniform_random": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 4.481166666666667,
+            "candidate_bootstrap_95pct_ci": [
+              3.171499999999999,
+              5.859500000000001
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 4.939072604641789,
+            "candidate_bootstrap_95pct_ci": [
+              3.4758120650003046,
+              6.340595003244781
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -6.874353909505086,
+            "candidate_bootstrap_95pct_ci": [
+              -7.689954771888787,
+              -6.137281723219786
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.3375,
+            "candidate_bootstrap_95pct_ci": [
+              -0.36166666666666664,
+              -0.31416666666666665
+            ]
+          }
+        },
+        "fixed_sequence": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 4.5071666666666665,
+            "candidate_bootstrap_95pct_ci": [
+              3.2536666666666667,
+              5.803999999999999
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 4.790059317246066,
+            "candidate_bootstrap_95pct_ci": [
+              3.505038010082386,
+              6.051429749364404
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -6.711571950721319,
+            "candidate_bootstrap_95pct_ci": [
+              -7.430593533223921,
+              -6.008575753999002
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.3975,
+            "candidate_bootstrap_95pct_ci": [
+              -0.42041666666666666,
+              -0.37375
+            ]
+          }
+        },
+        "bank_order_fixed": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 2.3836666666666666,
+            "candidate_bootstrap_95pct_ci": [
+              -0.18533333333333368,
+              5.037333333333333
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 2.999839926972103,
+            "candidate_bootstrap_95pct_ci": [
+              0.49340810055416123,
+              5.782628470821253
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -6.337464813119144,
+            "candidate_bootstrap_95pct_ci": [
+              -8.041470753611364,
+              -4.850280345916451
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.5191666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.4954166666666666,
+              0.5433333333333333
+            ]
+          }
+        },
+        "difficulty_only": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 4.441333333333334,
+            "candidate_bootstrap_95pct_ci": [
+              3.097,
+              5.822833333333334
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 4.669184794493687,
+            "candidate_bootstrap_95pct_ci": [
+              3.384721495189806,
+              6.035456575818597
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -6.707377864832535,
+            "candidate_bootstrap_95pct_ci": [
+              -7.450110160247602,
+              -5.943895524372358
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.13,
+            "candidate_bootstrap_95pct_ci": [
+              -0.16083333333333333,
+              -0.09958333333333332
+            ]
+          }
+        },
+        "role_only": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 3.937833333333333,
+            "candidate_bootstrap_95pct_ci": [
+              2.470500000000001,
+              5.3773333333333335
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 4.318804227978207,
+            "candidate_bootstrap_95pct_ci": [
+              2.8927648330133655,
+              5.868807578452424
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -6.692894496790431,
+            "candidate_bootstrap_95pct_ci": [
+              -7.44762357038596,
+              -5.9537745404739315
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.12416666666666666,
+            "candidate_bootstrap_95pct_ci": [
+              -0.1475,
+              -0.10083333333333332
+            ]
+          }
+        },
+        "no_weak_topic": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 3.7401666666666666,
+            "candidate_bootstrap_95pct_ci": [
+              2.3021666666666665,
+              5.145500000000001
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 4.180014226859934,
+            "candidate_bootstrap_95pct_ci": [
+              2.777372161272019,
+              5.705924641256225
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -6.474627394926118,
+            "candidate_bootstrap_95pct_ci": [
+              -7.2898199986951955,
+              -5.691262715615594
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.03458333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              0.004166666666666669,
+              0.06333333333333332
+            ]
+          }
+        },
+        "no_role_category": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 16.372666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              14.150666666666666,
+              18.5785
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 17.571990423944523,
+            "candidate_bootstrap_95pct_ci": [
+              15.337013359381864,
+              19.89679818432986
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -11.479826978096062,
+            "candidate_bootstrap_95pct_ci": [
+              -13.232815340467498,
+              -9.779718623448504
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.23916666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.21291666666666667,
+              0.2658333333333333
+            ]
+          }
+        }
+      },
+      "limitations": [
+        "All candidate profiles and response scores are synthetic.",
+        "Synthetic score-generating assumptions are sensitivity scenarios, not validated candidate models.",
+        "The matched_additive scenario shares structure with the estimator and may favor it.",
+        "Policy comparisons use shared per-question synthetic scores to reduce outcome-noise variance.",
+        "This experiment does not validate the answer evaluator or generated questions.",
+        "Results do not establish candidate learning, hiring validity, or fairness."
+      ]
+    },
+    "difficulty_dominant": {
+      "benchmark": "synthetic_personalized_technical_question_selection",
+      "scenario": "difficulty_dominant",
+      "reproducibility": {
+        "python_version": "3.13.15",
+        "python_implementation": "CPython",
+        "python_build": "3.13.15 (tags/v3.13.15:4061bc4, Aug  5 2026, 13:05:39) [MSC v.1944 64 bit (AMD64)]",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "source_sha256": {
+          "scripts\\evaluate_personalized_selector.py": "2fae88084d10afebc1b51775491093b882c512b2f86b35e4b584b9c346bae2dd",
+          "src\\technical\\adaptive.py": "4e31190cede980317503abc694d85753b2100854824835462ea3072f7153343e"
+        }
+      },
+      "seed": 2028,
+      "simulated_candidates": 200,
+      "questions_per_candidate": 30,
+      "warmup_answers_per_candidate": 5,
+      "simulation_design": {
+        "topics": [
+          "SQL",
+          "DBMS",
+          "Data Structures",
+          "Cloud"
+        ],
+        "difficulties": [
+          "Easy",
+          "Medium",
+          "Hard"
+        ],
+        "candidate_ability": "Uniform(0.42, 0.78)",
+        "topic_skill_effect": "Normal(0, 0.02) per topic",
+        "difficulty_effect": {
+          "Easy": 0.2,
+          "Medium": 0.0,
+          "Hard": -0.2
+        },
+        "latent_mean_clipping": [
+          0.12,
+          0.92
+        ],
+        "answer_score_noise": "Normal(0, 18 score points), clipped to [0, 100]",
+        "question_variants_per_topic_difficulty": 30,
+        "target_expected_score": 65.0,
+        "prediction_baselines": [
+          "candidate global mean with prior mean 65 and strength 4",
+          "topic mean shrunk toward candidate global mean with strength 4",
+          "hierarchical Beta score estimator",
+          "fixed population prior of 65"
+        ],
+        "selection_baselines": [
+          "candidate-specific hierarchical score estimator",
+          "current heuristic cold-start selector",
+          "uniform random",
+          "balanced fixed curriculum (round-robin topic/difficulty cells)",
+          "question-bank-order fixed sequence",
+          "difficulty-only heuristic",
+          "role-category-only heuristic",
+          "cold-start heuristic without weak-topic term",
+          "cold-start heuristic without role-category term"
+        ],
+        "shared_question_outcomes_across_policies": true,
+        "question_score_seed": "SHA-256(global seed, candidate index, question ID)"
+      },
+      "score_generation": "Candidate-specific latent topic/difficulty means with Gaussian measurement noise (sd=18), clipped to [0,100].",
+      "prediction_evaluation": {
+        "held_out_responses_per_candidate_cell": 5,
+        "metrics": {
+          "candidate_global": {
+            "rmse": 24.169348574047817,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              23.79056645961033,
+              24.53381786709526
+            ]
+          },
+          "topic_mean": {
+            "rmse": 24.50225321852379,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              24.10315259306624,
+              24.875270545058466
+            ]
+          },
+          "personalized": {
+            "rmse": 23.1120216992045,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              22.692573275513137,
+              23.528666745993277
+            ]
+          },
+          "population_prior": {
+            "rmse": 25.31662003506787,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              24.841089951932464,
+              25.786849038479545
+            ]
+          }
+        },
+        "paired_mse_differences": {
+          "candidate_global": {
+            "personalized_minus_baseline_mean": -49.99186346932745,
+            "candidate_bootstrap_95pct_ci": [
+              -57.473811907639,
+              -41.936747446480496
+            ]
+          },
+          "topic_mean": {
+            "personalized_minus_baseline_mean": -66.19486576015963,
+            "candidate_bootstrap_95pct_ci": [
+              -73.48446025446341,
+              -58.83922056018439
+            ]
+          },
+          "population_prior": {
+            "personalized_minus_baseline_mean": -106.7657029755003,
+            "candidate_bootstrap_95pct_ci": [
+              -129.0276611246504,
+              -84.05684901111745
+            ]
+          }
+        },
+        "note": "Synthetic within-profile held-out score prediction; not evidence of performance on real candidates."
+      },
+      "policy_evaluation": {
+        "personalized": {
+          "observed_scores": {
+            "mean": 64.87933333333334,
+            "candidate_bootstrap_95pct_ci": [
+              64.37566666666666,
+              65.3535
+            ]
+          },
+          "expected_scores": {
+            "mean": 64.84657161118685,
+            "candidate_bootstrap_95pct_ci": [
+              64.27453967090422,
+              65.4353279798732
+            ]
+          },
+          "target_distance": {
+            "mean": 8.589947095443902,
+            "candidate_bootstrap_95pct_ci": [
+              8.144041009783807,
+              9.006252610438548
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.5858333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              0.56625,
+              0.6041666666666666
+            ]
+          }
+        },
+        "heuristic": {
+          "observed_scores": {
+            "mean": 58.471333333333334,
+            "candidate_bootstrap_95pct_ci": [
+              58.0685,
+              58.882
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.43494502371105,
+            "candidate_bootstrap_95pct_ci": [
+              57.91004436345157,
+              58.976088045381445
+            ]
+          },
+          "target_distance": {
+            "mean": 10.816619332012547,
+            "candidate_bootstrap_95pct_ci": [
+              10.507984449887253,
+              11.122170416937303
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.38125,
+            "candidate_bootstrap_95pct_ci": [
+              0.36125,
+              0.40041666666666664
+            ]
+          }
+        },
+        "uniform_random": {
+          "observed_scores": {
+            "mean": 60.01433333333333,
+            "candidate_bootstrap_95pct_ci": [
+              58.57833333333333,
+              61.4275
+            ]
+          },
+          "expected_scores": {
+            "mean": 60.268998664039664,
+            "candidate_bootstrap_95pct_ci": [
+              58.828684388067465,
+              61.847908126972996
+            ]
+          },
+          "target_distance": {
+            "mean": 16.613327266177677,
+            "candidate_bootstrap_95pct_ci": [
+              16.18990850789044,
+              17.04146480712253
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.9366666666666668,
+            "candidate_bootstrap_95pct_ci": [
+              0.9275,
+              0.9458333333333333
+            ]
+          }
+        },
+        "fixed_sequence": {
+          "observed_scores": {
+            "mean": 59.405833333333334,
+            "candidate_bootstrap_95pct_ci": [
+              58.01133333333333,
+              60.788500000000006
+            ]
+          },
+          "expected_scores": {
+            "mean": 60.10090903983217,
+            "candidate_bootstrap_95pct_ci": [
+              58.738235516184275,
+              61.47940356952969
+            ]
+          },
+          "target_distance": {
+            "mean": 16.467024680285583,
+            "candidate_bootstrap_95pct_ci": [
+              16.145146140895516,
+              16.80651400157117
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 1.0,
+            "candidate_bootstrap_95pct_ci": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "bank_order_fixed": {
+          "observed_scores": {
+            "mean": 78.22516666666667,
+            "candidate_bootstrap_95pct_ci": [
+              76.9735,
+              79.4905
+            ]
+          },
+          "expected_scores": {
+            "mean": 79.83150806257416,
+            "candidate_bootstrap_95pct_ci": [
+              78.46000111405444,
+              81.17730664543078
+            ]
+          },
+          "target_distance": {
+            "mean": 15.085768807761202,
+            "candidate_bootstrap_95pct_ci": [
+              13.824805439915743,
+              16.387318416894164
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.08333333333333331,
+            "candidate_bootstrap_95pct_ci": [
+              0.08333333333333331,
+              0.08333333333333331
+            ]
+          }
+        },
+        "difficulty_only": {
+          "observed_scores": {
+            "mean": 58.53616666666667,
+            "candidate_bootstrap_95pct_ci": [
+              58.17100000000001,
+              58.93833333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.774328592281314,
+            "candidate_bootstrap_95pct_ci": [
+              58.24620431117393,
+              59.316879539204876
+            ]
+          },
+          "target_distance": {
+            "mean": 11.01079708194989,
+            "candidate_bootstrap_95pct_ci": [
+              10.720581057516416,
+              11.31131825456502
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.7691666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.755,
+              0.7833333333333333
+            ]
+          }
+        },
+        "role_only": {
+          "observed_scores": {
+            "mean": 59.007,
+            "candidate_bootstrap_95pct_ci": [
+              57.57583333333333,
+              60.37016666666666
+            ]
+          },
+          "expected_scores": {
+            "mean": 60.20869354733193,
+            "candidate_bootstrap_95pct_ci": [
+              58.833636369377935,
+              61.6723498120211
+            ]
+          },
+          "target_distance": {
+            "mean": 16.48841425806959,
+            "candidate_bootstrap_95pct_ci": [
+              16.135857413471125,
+              16.85161376013791
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.73125,
+            "candidate_bootstrap_95pct_ci": [
+              0.7258333333333333,
+              0.7366666666666667
+            ]
+          }
+        },
+        "no_weak_topic": {
+          "observed_scores": {
+            "mean": 58.63516666666666,
+            "candidate_bootstrap_95pct_ci": [
+              58.230666666666664,
+              59.0285
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.76629778331602,
+            "candidate_bootstrap_95pct_ci": [
+              58.282575778966105,
+              59.24383751159055
+            ]
+          },
+          "target_distance": {
+            "mean": 10.893018977622424,
+            "candidate_bootstrap_95pct_ci": [
+              10.589443145777325,
+              11.189809756938509
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.6020833333333333,
+            "candidate_bootstrap_95pct_ci": [
+              0.5883333333333334,
+              0.6154166666666666
+            ]
+          }
+        },
+        "no_role_category": {
+          "observed_scores": {
+            "mean": 58.60633333333333,
+            "candidate_bootstrap_95pct_ci": [
+              58.195,
+              59.02083333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 58.90506639972754,
+            "candidate_bootstrap_95pct_ci": [
+              58.364518765619785,
+              59.39171893547297
+            ]
+          },
+          "target_distance": {
+            "mean": 10.685133664395268,
+            "candidate_bootstrap_95pct_ci": [
+              10.377043832953813,
+              10.999957657867728
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.41291666666666665,
+            "candidate_bootstrap_95pct_ci": [
+              0.38916666666666666,
+              0.4379166666666666
+            ]
+          }
+        }
+      },
+      "paired_expected_score_differences": {
+        "heuristic": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 6.4079999999999995,
+            "candidate_bootstrap_95pct_ci": [
+              5.811333333333334,
+              6.9675
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 6.411626587475791,
+            "candidate_bootstrap_95pct_ci": [
+              5.737973725101793,
+              7.09411290135517
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -2.226672236568642,
+            "candidate_bootstrap_95pct_ci": [
+              -2.686333748413373,
+              -1.7465251100451016
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.2045833333333333,
+            "candidate_bootstrap_95pct_ci": [
+              0.18083333333333332,
+              0.2275
+            ]
+          }
+        },
+        "uniform_random": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 4.865,
+            "candidate_bootstrap_95pct_ci": [
+              3.5035000000000007,
+              6.265666666666667
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 4.577572947147182,
+            "candidate_bootstrap_95pct_ci": [
+              3.0905853945668476,
+              6.0023396346893625
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -8.023380170733773,
+            "candidate_bootstrap_95pct_ci": [
+              -8.730146384116209,
+              -7.365370392518502
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.3508333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              -0.3725,
+              -0.3295833333333333
+            ]
+          }
+        },
+        "fixed_sequence": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 5.4735000000000005,
+            "candidate_bootstrap_95pct_ci": [
+              4.125333333333333,
+              6.772166666666667
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 4.745662571354679,
+            "candidate_bootstrap_95pct_ci": [
+              3.349997301283236,
+              6.092461190951379
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -7.877077584841681,
+            "candidate_bootstrap_95pct_ci": [
+              -8.478909129254653,
+              -7.293521341642884
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.4141666666666666,
+            "candidate_bootstrap_95pct_ci": [
+              -0.43375,
+              -0.39625
+            ]
+          }
+        },
+        "bank_order_fixed": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": -13.345833333333333,
+            "candidate_bootstrap_95pct_ci": [
+              -14.507666666666667,
+              -12.086333333333332
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": -14.984936451387311,
+            "candidate_bootstrap_95pct_ci": [
+              -16.336899363517038,
+              -13.716923282723826
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -6.495821712317296,
+            "candidate_bootstrap_95pct_ci": [
+              -7.663799418444643,
+              -5.26091228858737
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.5025,
+            "candidate_bootstrap_95pct_ci": [
+              0.48375,
+              0.5204166666666666
+            ]
+          }
+        },
+        "difficulty_only": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 6.343166666666666,
+            "candidate_bootstrap_95pct_ci": [
+              5.776833333333334,
+              6.890666666666667
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 6.072243018905528,
+            "candidate_bootstrap_95pct_ci": [
+              5.346678104605478,
+              6.8261001691522605
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -2.4208499865059876,
+            "candidate_bootstrap_95pct_ci": [
+              -2.9709896286628634,
+              -1.8995679335717992
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.18333333333333332,
+            "candidate_bootstrap_95pct_ci": [
+              -0.2075,
+              -0.16041666666666668
+            ]
+          }
+        },
+        "role_only": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 5.872333333333334,
+            "candidate_bootstrap_95pct_ci": [
+              4.541166666666666,
+              7.215833333333332
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 4.637878063854914,
+            "candidate_bootstrap_95pct_ci": [
+              3.26213615373167,
+              6.0511643856298125
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -7.8984671626256855,
+            "candidate_bootstrap_95pct_ci": [
+              -8.527760489146512,
+              -7.307557834646746
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.14541666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              -0.165,
+              -0.12624999999999997
+            ]
+          }
+        },
+        "no_weak_topic": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 6.244166666666667,
+            "candidate_bootstrap_95pct_ci": [
+              5.669666666666667,
+              6.815166666666666
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 6.08027382787083,
+            "candidate_bootstrap_95pct_ci": [
+              5.380669193992411,
+              6.762254104311357
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -2.3030718821785197,
+            "candidate_bootstrap_95pct_ci": [
+              -2.788870458066904,
+              -1.8160792543095108
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.01625,
+            "candidate_bootstrap_95pct_ci": [
+              -0.04041666666666667,
+              0.00708333333333333
+            ]
+          }
+        },
+        "no_role_category": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 6.273,
+            "candidate_bootstrap_95pct_ci": [
+              5.691166666666667,
+              6.862333333333334
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 5.941505211459308,
+            "candidate_bootstrap_95pct_ci": [
+              5.236667614218753,
+              6.627785767836803
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -2.0951865689513656,
+            "candidate_bootstrap_95pct_ci": [
+              -2.5700864404513766,
+              -1.6257276737676698
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.1729166666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.14625,
+              0.2
+            ]
+          }
+        }
+      },
+      "limitations": [
+        "All candidate profiles and response scores are synthetic.",
+        "Synthetic score-generating assumptions are sensitivity scenarios, not validated candidate models.",
+        "The matched_additive scenario shares structure with the estimator and may favor it.",
+        "Policy comparisons use shared per-question synthetic scores to reduce outcome-noise variance.",
+        "This experiment does not validate the answer evaluator or generated questions.",
+        "Results do not establish candidate learning, hiring validity, or fairness."
+      ]
+    },
+    "inverted_difficulty": {
+      "benchmark": "synthetic_personalized_technical_question_selection",
+      "scenario": "inverted_difficulty",
+      "reproducibility": {
+        "python_version": "3.13.15",
+        "python_implementation": "CPython",
+        "python_build": "3.13.15 (tags/v3.13.15:4061bc4, Aug  5 2026, 13:05:39) [MSC v.1944 64 bit (AMD64)]",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "source_sha256": {
+          "scripts\\evaluate_personalized_selector.py": "2fae88084d10afebc1b51775491093b882c512b2f86b35e4b584b9c346bae2dd",
+          "src\\technical\\adaptive.py": "4e31190cede980317503abc694d85753b2100854824835462ea3072f7153343e"
+        }
+      },
+      "seed": 2029,
+      "simulated_candidates": 200,
+      "questions_per_candidate": 30,
+      "warmup_answers_per_candidate": 5,
+      "simulation_design": {
+        "topics": [
+          "SQL",
+          "DBMS",
+          "Data Structures",
+          "Cloud"
+        ],
+        "difficulties": [
+          "Easy",
+          "Medium",
+          "Hard"
+        ],
+        "candidate_ability": "Uniform(0.42, 0.78)",
+        "topic_skill_effect": "Normal(0, 0.13) per topic",
+        "difficulty_effect": {
+          "Easy": -0.12,
+          "Medium": 0.0,
+          "Hard": 0.13
+        },
+        "latent_mean_clipping": [
+          0.12,
+          0.92
+        ],
+        "answer_score_noise": "Normal(0, 18 score points), clipped to [0, 100]",
+        "question_variants_per_topic_difficulty": 30,
+        "target_expected_score": 65.0,
+        "prediction_baselines": [
+          "candidate global mean with prior mean 65 and strength 4",
+          "topic mean shrunk toward candidate global mean with strength 4",
+          "hierarchical Beta score estimator",
+          "fixed population prior of 65"
+        ],
+        "selection_baselines": [
+          "candidate-specific hierarchical score estimator",
+          "current heuristic cold-start selector",
+          "uniform random",
+          "balanced fixed curriculum (round-robin topic/difficulty cells)",
+          "question-bank-order fixed sequence",
+          "difficulty-only heuristic",
+          "role-category-only heuristic",
+          "cold-start heuristic without weak-topic term",
+          "cold-start heuristic without role-category term"
+        ],
+        "shared_question_outcomes_across_policies": true,
+        "question_score_seed": "SHA-256(global seed, candidate index, question ID)"
+      },
+      "score_generation": "Candidate-specific latent topic/difficulty means with Gaussian measurement noise (sd=18), clipped to [0,100].",
+      "prediction_evaluation": {
+        "held_out_responses_per_candidate_cell": 5,
+        "metrics": {
+          "candidate_global": {
+            "rmse": 22.89945414196592,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              22.463744589619388,
+              23.36678719522991
+            ]
+          },
+          "topic_mean": {
+            "rmse": 22.289641172284217,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              21.875333013043267,
+              22.708808490597594
+            ]
+          },
+          "personalized": {
+            "rmse": 22.099758808252908,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              21.68122013071711,
+              22.524294647266334
+            ]
+          },
+          "population_prior": {
+            "rmse": 24.98415164325844,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              24.247853856922404,
+              25.701149455488046
+            ]
+          }
+        },
+        "paired_mse_differences": {
+          "candidate_global": {
+            "personalized_minus_baseline_mean": -35.98566061704801,
+            "candidate_bootstrap_95pct_ci": [
+              -43.84117877620717,
+              -28.20195969674522
+            ]
+          },
+          "topic_mean": {
+            "personalized_minus_baseline_mean": -8.428764206235735,
+            "candidate_bootstrap_95pct_ci": [
+              -14.35042064744416,
+              -2.2656624113773534
+            ]
+          },
+          "population_prior": {
+            "personalized_minus_baseline_mean": -135.80849395038135,
+            "candidate_bootstrap_95pct_ci": [
+              -167.53326799372388,
+              -106.66990622699491
+            ]
+          }
+        },
+        "note": "Synthetic within-profile held-out score prediction; not evidence of performance on real candidates."
+      },
+      "policy_evaluation": {
+        "personalized": {
+          "observed_scores": {
+            "mean": 63.489,
+            "candidate_bootstrap_95pct_ci": [
+              62.69316666666666,
+              64.23633333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 63.627480847216866,
+            "candidate_bootstrap_95pct_ci": [
+              62.80882333724185,
+              64.38980769554007
+            ]
+          },
+          "target_distance": {
+            "mean": 8.706222615730448,
+            "candidate_bootstrap_95pct_ci": [
+              8.256483246263516,
+              9.195170621968924
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.5929166666666666,
+            "candidate_bootstrap_95pct_ci": [
+              0.56875,
+              0.6175
+            ]
+          }
+        },
+        "heuristic": {
+          "observed_scores": {
+            "mean": 56.36966666666666,
+            "candidate_bootstrap_95pct_ci": [
+              53.2635,
+              59.51883333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 57.13209413773042,
+            "candidate_bootstrap_95pct_ci": [
+              53.88975390672508,
+              60.53182076628318
+            ]
+          },
+          "target_distance": {
+            "mean": 23.31756931931453,
+            "candidate_bootstrap_95pct_ci": [
+              21.89601322510139,
+              24.839377586101996
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.32958333333333334,
+            "candidate_bootstrap_95pct_ci": [
+              0.3175,
+              0.3425
+            ]
+          }
+        },
+        "uniform_random": {
+          "observed_scores": {
+            "mean": 59.17283333333334,
+            "candidate_bootstrap_95pct_ci": [
+              57.51233333333334,
+              60.80166666666667
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.66475178101021,
+            "candidate_bootstrap_95pct_ci": [
+              57.986065979234525,
+              61.372433869966386
+            ]
+          },
+          "target_distance": {
+            "mean": 15.514670470118004,
+            "candidate_bootstrap_95pct_ci": [
+              14.723213428772556,
+              16.296174008949887
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.9379166666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.9291666666666667,
+              0.94625
+            ]
+          }
+        },
+        "fixed_sequence": {
+          "observed_scores": {
+            "mean": 58.894333333333336,
+            "candidate_bootstrap_95pct_ci": [
+              57.299,
+              60.5835
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.24963385871673,
+            "candidate_bootstrap_95pct_ci": [
+              57.65592438878464,
+              60.80794782267756
+            ]
+          },
+          "target_distance": {
+            "mean": 15.708604780827113,
+            "candidate_bootstrap_95pct_ci": [
+              14.99678957139596,
+              16.467556047984264
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 1.0,
+            "candidate_bootstrap_95pct_ci": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "bank_order_fixed": {
+          "observed_scores": {
+            "mean": 46.132,
+            "candidate_bootstrap_95pct_ci": [
+              43.9045,
+              48.375
+            ]
+          },
+          "expected_scores": {
+            "mean": 45.99774531242475,
+            "candidate_bootstrap_95pct_ci": [
+              43.77823520303627,
+              48.25408566450039
+            ]
+          },
+          "target_distance": {
+            "mean": 20.225631154217915,
+            "candidate_bootstrap_95pct_ci": [
+              18.27836976292363,
+              22.288127707004772
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.08333333333333331,
+            "candidate_bootstrap_95pct_ci": [
+              0.08333333333333331,
+              0.08333333333333331
+            ]
+          }
+        },
+        "difficulty_only": {
+          "observed_scores": {
+            "mean": 62.1805,
+            "candidate_bootstrap_95pct_ci": [
+              59.64816666666667,
+              64.881
+            ]
+          },
+          "expected_scores": {
+            "mean": 63.058181944816084,
+            "candidate_bootstrap_95pct_ci": [
+              60.3459590554159,
+              65.67701588035835
+            ]
+          },
+          "target_distance": {
+            "mean": 18.939781160590584,
+            "candidate_bootstrap_95pct_ci": [
+              17.845740413874115,
+              20.093807082516786
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.5758333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              0.5479166666666666,
+              0.6066666666666667
+            ]
+          }
+        },
+        "role_only": {
+          "observed_scores": {
+            "mean": 59.205666666666666,
+            "candidate_bootstrap_95pct_ci": [
+              57.62,
+              60.83633333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.60877114603859,
+            "candidate_bootstrap_95pct_ci": [
+              57.8679824562786,
+              61.22181749569377
+            ]
+          },
+          "target_distance": {
+            "mean": 15.563546820877853,
+            "candidate_bootstrap_95pct_ci": [
+              14.81377305717528,
+              16.36371169379515
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.7291666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.72375,
+              0.7341666666666667
+            ]
+          }
+        },
+        "no_weak_topic": {
+          "observed_scores": {
+            "mean": 63.11666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              60.492666666666665,
+              65.61266666666667
+            ]
+          },
+          "expected_scores": {
+            "mean": 63.792546356339315,
+            "candidate_bootstrap_95pct_ci": [
+              61.1821019741894,
+              66.52881544124345
+            ]
+          },
+          "target_distance": {
+            "mean": 19.0668218055336,
+            "candidate_bootstrap_95pct_ci": [
+              17.912373201326332,
+              20.28297580477526
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.4658333333333334,
+            "candidate_bootstrap_95pct_ci": [
+              0.44125,
+              0.49166666666666664
+            ]
+          }
+        },
+        "no_role_category": {
+          "observed_scores": {
+            "mean": 55.51433333333333,
+            "candidate_bootstrap_95pct_ci": [
+              52.5175,
+              58.46183333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 55.95889693586504,
+            "candidate_bootstrap_95pct_ci": [
+              52.94058747416647,
+              59.199820492211764
+            ]
+          },
+          "target_distance": {
+            "mean": 23.30184917668846,
+            "candidate_bootstrap_95pct_ci": [
+              21.723494871998618,
+              24.87145235214369
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.3925,
+            "candidate_bootstrap_95pct_ci": [
+              0.37916666666666665,
+              0.4058333333333334
+            ]
+          }
+        }
+      },
+      "paired_expected_score_differences": {
+        "heuristic": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 7.1193333333333335,
+            "candidate_bootstrap_95pct_ci": [
+              4.367333333333334,
+              10.164666666666667
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 6.495386709486447,
+            "candidate_bootstrap_95pct_ci": [
+              3.602674492064517,
+              9.563092171598397
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -14.611346703584081,
+            "candidate_bootstrap_95pct_ci": [
+              -16.019305304343348,
+              -13.250402019047176
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.2633333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              0.2345833333333333,
+              0.29291666666666666
+            ]
+          }
+        },
+        "uniform_random": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 4.316166666666666,
+            "candidate_bootstrap_95pct_ci": [
+              3.0764999999999993,
+              5.5376666666666665
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 3.9627290662066543,
+            "candidate_bootstrap_95pct_ci": [
+              2.729989390850854,
+              5.325294330884125
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -6.808447854387555,
+            "candidate_bootstrap_95pct_ci": [
+              -7.504010887601478,
+              -6.158222229206433
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.345,
+            "candidate_bootstrap_95pct_ci": [
+              -0.37208333333333327,
+              -0.3183333333333333
+            ]
+          }
+        },
+        "fixed_sequence": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 4.594666666666666,
+            "candidate_bootstrap_95pct_ci": [
+              3.415833333333333,
+              5.858499999999999
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 4.377846988500138,
+            "candidate_bootstrap_95pct_ci": [
+              3.028023525022697,
+              5.683993095077426
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -7.002382165096666,
+            "candidate_bootstrap_95pct_ci": [
+              -7.663838687292111,
+              -6.3848581254711965
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.40708333333333335,
+            "candidate_bootstrap_95pct_ci": [
+              -0.43166666666666664,
+              -0.38416666666666666
+            ]
+          }
+        },
+        "bank_order_fixed": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 17.357,
+            "candidate_bootstrap_95pct_ci": [
+              15.4225,
+              19.284333333333333
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 17.62973553479212,
+            "candidate_bootstrap_95pct_ci": [
+              15.575625181817527,
+              19.616896033763993
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -11.519408538487468,
+            "candidate_bootstrap_95pct_ci": [
+              -13.49694570581463,
+              -9.584231983439969
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.5095833333333333,
+            "candidate_bootstrap_95pct_ci": [
+              0.48458333333333337,
+              0.535
+            ]
+          }
+        },
+        "difficulty_only": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 1.3085000000000002,
+            "candidate_bootstrap_95pct_ci": [
+              -0.9141666666666666,
+              3.551833333333333
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 0.5692989024007792,
+            "candidate_bootstrap_95pct_ci": [
+              -1.7901918843766202,
+              2.9109219680771488
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -10.233558544860138,
+            "candidate_bootstrap_95pct_ci": [
+              -11.33837805089359,
+              -9.19021769411638
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.01708333333333334,
+            "candidate_bootstrap_95pct_ci": [
+              -0.02583333333333333,
+              0.05958333333333334
+            ]
+          }
+        },
+        "role_only": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 4.283333333333334,
+            "candidate_bootstrap_95pct_ci": [
+              3.108333333333333,
+              5.527
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 4.0187097011782775,
+            "candidate_bootstrap_95pct_ci": [
+              2.6635448278314517,
+              5.32613260479751
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -6.857324205147404,
+            "candidate_bootstrap_95pct_ci": [
+              -7.543668231428719,
+              -6.211275369195414
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.13624999999999998,
+            "candidate_bootstrap_95pct_ci": [
+              -0.16291666666666665,
+              -0.11041666666666666
+            ]
+          }
+        },
+        "no_weak_topic": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 0.37233333333333346,
+            "candidate_bootstrap_95pct_ci": [
+              -1.7618333333333334,
+              2.5735
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": -0.16506550912245022,
+            "candidate_bootstrap_95pct_ci": [
+              -2.472066040844353,
+              2.0250074368973414
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -10.360599189803152,
+            "candidate_bootstrap_95pct_ci": [
+              -11.471785504848398,
+              -9.31373760287339
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.12708333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              0.08833333333333332,
+              0.16625
+            ]
+          }
+        },
+        "no_role_category": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 7.974666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              5.155333333333333,
+              10.815333333333333
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 7.668583911351818,
+            "candidate_bootstrap_95pct_ci": [
+              4.855431448409307,
+              10.482618393247389
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": -14.595626560958015,
+            "candidate_bootstrap_95pct_ci": [
+              -16.02792313443196,
+              -13.11333667586814
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.2004166666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.17458333333333337,
+              0.2275
+            ]
+          }
+        }
+      },
+      "limitations": [
+        "All candidate profiles and response scores are synthetic.",
+        "Synthetic score-generating assumptions are sensitivity scenarios, not validated candidate models.",
+        "The matched_additive scenario shares structure with the estimator and may favor it.",
+        "Policy comparisons use shared per-question synthetic scores to reduce outcome-noise variance.",
+        "This experiment does not validate the answer evaluator or generated questions.",
+        "Results do not establish candidate learning, hiring validity, or fairness."
+      ]
+    },
+    "homogeneous": {
+      "benchmark": "synthetic_personalized_technical_question_selection",
+      "scenario": "homogeneous",
+      "reproducibility": {
+        "python_version": "3.13.15",
+        "python_implementation": "CPython",
+        "python_build": "3.13.15 (tags/v3.13.15:4061bc4, Aug  5 2026, 13:05:39) [MSC v.1944 64 bit (AMD64)]",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "source_sha256": {
+          "scripts\\evaluate_personalized_selector.py": "2fae88084d10afebc1b51775491093b882c512b2f86b35e4b584b9c346bae2dd",
+          "src\\technical\\adaptive.py": "4e31190cede980317503abc694d85753b2100854824835462ea3072f7153343e"
+        }
+      },
+      "seed": 2030,
+      "simulated_candidates": 200,
+      "questions_per_candidate": 30,
+      "warmup_answers_per_candidate": 5,
+      "simulation_design": {
+        "topics": [
+          "SQL",
+          "DBMS",
+          "Data Structures",
+          "Cloud"
+        ],
+        "difficulties": [
+          "Easy",
+          "Medium",
+          "Hard"
+        ],
+        "candidate_ability": "Uniform(0.42, 0.78)",
+        "topic_skill_effect": "Normal(0, 0.0) per topic",
+        "difficulty_effect": {
+          "Easy": 0.0,
+          "Medium": 0.0,
+          "Hard": 0.0
+        },
+        "latent_mean_clipping": [
+          0.12,
+          0.92
+        ],
+        "answer_score_noise": "Normal(0, 18 score points), clipped to [0, 100]",
+        "question_variants_per_topic_difficulty": 30,
+        "target_expected_score": 65.0,
+        "prediction_baselines": [
+          "candidate global mean with prior mean 65 and strength 4",
+          "topic mean shrunk toward candidate global mean with strength 4",
+          "hierarchical Beta score estimator",
+          "fixed population prior of 65"
+        ],
+        "selection_baselines": [
+          "candidate-specific hierarchical score estimator",
+          "current heuristic cold-start selector",
+          "uniform random",
+          "balanced fixed curriculum (round-robin topic/difficulty cells)",
+          "question-bank-order fixed sequence",
+          "difficulty-only heuristic",
+          "role-category-only heuristic",
+          "cold-start heuristic without weak-topic term",
+          "cold-start heuristic without role-category term"
+        ],
+        "shared_question_outcomes_across_policies": true,
+        "question_score_seed": "SHA-256(global seed, candidate index, question ID)"
+      },
+      "score_generation": "Candidate-specific latent topic/difficulty means with Gaussian measurement noise (sd=18), clipped to [0,100].",
+      "prediction_evaluation": {
+        "held_out_responses_per_candidate_cell": 5,
+        "metrics": {
+          "candidate_global": {
+            "rmse": 18.54423623476751,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              18.23635715328646,
+              18.881524463066608
+            ]
+          },
+          "topic_mean": {
+            "rmse": 18.717625626610197,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              18.407418879400378,
+              19.025401135171936
+            ]
+          },
+          "personalized": {
+            "rmse": 18.74711990799343,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              18.437420663720953,
+              19.057226391165234
+            ]
+          },
+          "population_prior": {
+            "rmse": 20.61938812541892,
+            "candidate_bootstrap_95pct_ci_for_rmse": [
+              20.13432185763073,
+              21.125480270674714
+            ]
+          }
+        },
+        "paired_mse_differences": {
+          "candidate_global": {
+            "personalized_minus_baseline_mean": 7.565807313819348,
+            "candidate_bootstrap_95pct_ci": [
+              3.160672798617039,
+              12.110543871804147
+            ]
+          },
+          "topic_mean": {
+            "personalized_minus_baseline_mean": 1.1049957467488185,
+            "candidate_bootstrap_95pct_ci": [
+              -1.411979938241534,
+              3.8691960112375643
+            ]
+          },
+          "population_prior": {
+            "personalized_minus_baseline_mean": -73.70466182198312,
+            "candidate_bootstrap_95pct_ci": [
+              -94.03317406374985,
+              -54.97327998748742
+            ]
+          }
+        },
+        "note": "Synthetic within-profile held-out score prediction; not evidence of performance on real candidates."
+      },
+      "policy_evaluation": {
+        "personalized": {
+          "observed_scores": {
+            "mean": 59.62350000000001,
+            "candidate_bootstrap_95pct_ci": [
+              58.241499999999995,
+              60.986000000000004
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.62256620686763,
+            "candidate_bootstrap_95pct_ci": [
+              58.2891917386926,
+              61.02303402641208
+            ]
+          },
+          "target_distance": {
+            "mean": 9.48029302509774,
+            "candidate_bootstrap_95pct_ci": [
+              8.7357461361973,
+              10.309600685508133
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.5754166666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.5529166666666666,
+              0.5970833333333334
+            ]
+          }
+        },
+        "heuristic": {
+          "observed_scores": {
+            "mean": 59.540166666666664,
+            "candidate_bootstrap_95pct_ci": [
+              58.20883333333333,
+              60.889833333333335
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.62256620686763,
+            "candidate_bootstrap_95pct_ci": [
+              58.24129817163564,
+              60.917466647704785
+            ]
+          },
+          "target_distance": {
+            "mean": 9.48029302509774,
+            "candidate_bootstrap_95pct_ci": [
+              8.67479028769434,
+              10.310484087119015
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.36375,
+            "candidate_bootstrap_95pct_ci": [
+              0.3466666666666666,
+              0.3804166666666666
+            ]
+          }
+        },
+        "uniform_random": {
+          "observed_scores": {
+            "mean": 59.62283333333334,
+            "candidate_bootstrap_95pct_ci": [
+              58.22216666666666,
+              61.00899999999999
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.62256620686763,
+            "candidate_bootstrap_95pct_ci": [
+              58.301041025695184,
+              60.925947394333846
+            ]
+          },
+          "target_distance": {
+            "mean": 9.48029302509774,
+            "candidate_bootstrap_95pct_ci": [
+              8.699279342679974,
+              10.26958646992814
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.94,
+            "candidate_bootstrap_95pct_ci": [
+              0.9308333333333333,
+              0.94875
+            ]
+          }
+        },
+        "fixed_sequence": {
+          "observed_scores": {
+            "mean": 59.3005,
+            "candidate_bootstrap_95pct_ci": [
+              57.92,
+              60.68983333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.62256620686763,
+            "candidate_bootstrap_95pct_ci": [
+              58.252662018750534,
+              61.02140639586459
+            ]
+          },
+          "target_distance": {
+            "mean": 9.48029302509774,
+            "candidate_bootstrap_95pct_ci": [
+              8.640490887244605,
+              10.291259915778912
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 1.0,
+            "candidate_bootstrap_95pct_ci": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "bank_order_fixed": {
+          "observed_scores": {
+            "mean": 59.47516666666667,
+            "candidate_bootstrap_95pct_ci": [
+              58.084833333333336,
+              60.846333333333334
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.62256620686763,
+            "candidate_bootstrap_95pct_ci": [
+              58.255189393449754,
+              61.0283229422191
+            ]
+          },
+          "target_distance": {
+            "mean": 9.48029302509774,
+            "candidate_bootstrap_95pct_ci": [
+              8.672378994142571,
+              10.284387978043979
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.08333333333333331,
+            "candidate_bootstrap_95pct_ci": [
+              0.08333333333333331,
+              0.08333333333333331
+            ]
+          }
+        },
+        "difficulty_only": {
+          "observed_scores": {
+            "mean": 59.655166666666666,
+            "candidate_bootstrap_95pct_ci": [
+              58.238166666666665,
+              61.0355
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.62256620686763,
+            "candidate_bootstrap_95pct_ci": [
+              58.2698405845463,
+              60.987438924761385
+            ]
+          },
+          "target_distance": {
+            "mean": 9.48029302509774,
+            "candidate_bootstrap_95pct_ci": [
+              8.680205433269384,
+              10.284158721550718
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.6991666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.6725,
+              0.7266666666666667
+            ]
+          }
+        },
+        "role_only": {
+          "observed_scores": {
+            "mean": 59.34283333333334,
+            "candidate_bootstrap_95pct_ci": [
+              58.0855,
+              60.716166666666666
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.62256620686763,
+            "candidate_bootstrap_95pct_ci": [
+              58.237224334148124,
+              60.89872553620376
+            ]
+          },
+          "target_distance": {
+            "mean": 9.48029302509774,
+            "candidate_bootstrap_95pct_ci": [
+              8.63916012201505,
+              10.249775211788174
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.73375,
+            "candidate_bootstrap_95pct_ci": [
+              0.72875,
+              0.7383333333333333
+            ]
+          }
+        },
+        "no_weak_topic": {
+          "observed_scores": {
+            "mean": 59.59916666666667,
+            "candidate_bootstrap_95pct_ci": [
+              58.18466666666667,
+              61.07083333333333
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.62256620686763,
+            "candidate_bootstrap_95pct_ci": [
+              58.267680508103005,
+              61.04764580396516
+            ]
+          },
+          "target_distance": {
+            "mean": 9.48029302509774,
+            "candidate_bootstrap_95pct_ci": [
+              8.661654669926458,
+              10.304260477375763
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.5529166666666666,
+            "candidate_bootstrap_95pct_ci": [
+              0.5308333333333334,
+              0.57375
+            ]
+          }
+        },
+        "no_role_category": {
+          "observed_scores": {
+            "mean": 59.573,
+            "candidate_bootstrap_95pct_ci": [
+              58.206,
+              60.91566666666667
+            ]
+          },
+          "expected_scores": {
+            "mean": 59.62256620686763,
+            "candidate_bootstrap_95pct_ci": [
+              58.29572885871939,
+              60.97874485116719
+            ]
+          },
+          "target_distance": {
+            "mean": 9.48029302509774,
+            "candidate_bootstrap_95pct_ci": [
+              8.708863884395651,
+              10.30298254283561
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "mean": 0.40791666666666665,
+            "candidate_bootstrap_95pct_ci": [
+              0.38791666666666663,
+              0.42875
+            ]
+          }
+        }
+      },
+      "paired_expected_score_differences": {
+        "heuristic": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 0.08333333333333268,
+            "candidate_bootstrap_95pct_ci": [
+              -0.47283333333333405,
+              0.6343333333333326
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.21166666666666667,
+            "candidate_bootstrap_95pct_ci": [
+              0.18666666666666668,
+              0.23875
+            ]
+          }
+        },
+        "uniform_random": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 0.0006666666666664157,
+            "candidate_bootstrap_95pct_ci": [
+              -0.5770000000000006,
+              0.5963333333333333
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.36458333333333326,
+            "candidate_bootstrap_95pct_ci": [
+              -0.3858333333333333,
+              -0.34125
+            ]
+          }
+        },
+        "fixed_sequence": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 0.3230000000000001,
+            "candidate_bootstrap_95pct_ci": [
+              -0.3116666666666663,
+              0.9211666666666667
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.42458333333333337,
+            "candidate_bootstrap_95pct_ci": [
+              -0.44583333333333336,
+              -0.4016666666666666
+            ]
+          }
+        },
+        "bank_order_fixed": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 0.1483333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              -0.4581666666666665,
+              0.7635
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.4920833333333334,
+            "candidate_bootstrap_95pct_ci": [
+              0.47125,
+              0.5145833333333333
+            ]
+          }
+        },
+        "difficulty_only": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": -0.03166666666666689,
+            "candidate_bootstrap_95pct_ci": [
+              -0.6423333333333332,
+              0.6006666666666657
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.12375,
+            "candidate_bootstrap_95pct_ci": [
+              -0.15875,
+              -0.08625
+            ]
+          }
+        },
+        "role_only": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 0.28066666666666634,
+            "candidate_bootstrap_95pct_ci": [
+              -0.295000000000001,
+              0.8444999999999997
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": -0.15833333333333333,
+            "candidate_bootstrap_95pct_ci": [
+              -0.18083333333333332,
+              -0.13625
+            ]
+          }
+        },
+        "no_weak_topic": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 0.024333333333333124,
+            "candidate_bootstrap_95pct_ci": [
+              -0.5558333333333337,
+              0.6093333333333334
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.022500000000000006,
+            "candidate_bootstrap_95pct_ci": [
+              -0.009999999999999995,
+              0.05333333333333333
+            ]
+          }
+        },
+        "no_role_category": {
+          "observed_scores": {
+            "personalized_minus_baseline_mean": 0.050500000000000114,
+            "candidate_bootstrap_95pct_ci": [
+              -0.5438333333333328,
+              0.6198333333333332
+            ]
+          },
+          "expected_scores": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "target_distance": {
+            "personalized_minus_baseline_mean": 0.0,
+            "candidate_bootstrap_95pct_ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "topic_difficulty_coverage": {
+            "personalized_minus_baseline_mean": 0.1675,
+            "candidate_bootstrap_95pct_ci": [
+              0.14,
+              0.19583333333333333
+            ]
+          }
+        }
+      },
+      "limitations": [
+        "All candidate profiles and response scores are synthetic.",
+        "Synthetic score-generating assumptions are sensitivity scenarios, not validated candidate models.",
+        "The matched_additive scenario shares structure with the estimator and may favor it.",
+        "Policy comparisons use shared per-question synthetic scores to reduce outcome-noise variance.",
+        "This experiment does not validate the answer evaluator or generated questions.",
+        "Results do not establish candidate learning, hiring validity, or fairness."
+      ]
+    }
+  },
+  "interpretation": "Compare direction and magnitude across explicit synthetic data generating assumptions. These results are not human-subject evidence."
+}

@@ -171,7 +171,12 @@ def initialize_database() -> None:
                     completed_at INTEGER,
                     personalized_learning INTEGER NOT NULL DEFAULT 0
                         CHECK (personalized_learning IN (0, 1)),
-                    personalized_learning_consent_at INTEGER
+                    personalized_learning_consent_at INTEGER,
+                    research_consent INTEGER NOT NULL DEFAULT 0
+                        CHECK (research_consent IN (0, 1)),
+                    research_consent_version TEXT,
+                    research_consent_at INTEGER,
+                    research_withdrawn_at INTEGER
                 );
                 CREATE TABLE IF NOT EXISTS technical_session_questions (
                     session_id TEXT NOT NULL REFERENCES technical_interview_sessions(id) ON DELETE CASCADE,
@@ -194,6 +199,31 @@ def initialize_database() -> None:
                     ideal_answer TEXT NOT NULL,
                     answered_at INTEGER NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS research_question_ratings (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_id TEXT NOT NULL,
+                    question_id TEXT NOT NULL,
+                    reviewer_hash TEXT NOT NULL,
+                    rubric_version TEXT NOT NULL,
+                    technical_correctness INTEGER NOT NULL
+                        CHECK (technical_correctness BETWEEN 1 AND 5),
+                    clarity INTEGER NOT NULL CHECK (clarity BETWEEN 1 AND 5),
+                    answerability INTEGER NOT NULL CHECK (answerability BETWEEN 1 AND 5),
+                    difficulty_alignment INTEGER NOT NULL
+                        CHECK (difficulty_alignment BETWEEN 1 AND 5),
+                    role_relevance INTEGER NOT NULL
+                        CHECK (role_relevance BETWEEN 1 AND 5),
+                    bias_or_safety_concern INTEGER NOT NULL
+                        CHECK (bias_or_safety_concern IN (0, 1)),
+                    reviewer_comment TEXT,
+                    created_at INTEGER NOT NULL,
+                    UNIQUE (session_id, question_id, reviewer_hash, rubric_version),
+                    FOREIGN KEY (session_id, question_id)
+                        REFERENCES technical_session_questions(session_id, question_id)
+                        ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS research_question_ratings_reviewer_idx
+                    ON research_question_ratings(reviewer_hash, rubric_version);
 
                 CREATE TABLE IF NOT EXISTS job_applications (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -257,6 +287,16 @@ def initialize_database() -> None:
                     ADD COLUMN personalized_learning_consent_at INTEGER
                     """
                 )
+            for column, definition in (
+                ("research_consent", "INTEGER NOT NULL DEFAULT 0 CHECK (research_consent IN (0, 1))"),
+                ("research_consent_version", "TEXT"),
+                ("research_consent_at", "INTEGER"),
+                ("research_withdrawn_at", "INTEGER"),
+            ):
+                if column not in technical_session_columns:
+                    connection.execute(
+                        f"ALTER TABLE technical_interview_sessions ADD COLUMN {column} {definition}"
+                    )
             from src.aptitude.bank import QUESTION_BANK
 
             connection.executemany(

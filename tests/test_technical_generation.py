@@ -143,7 +143,7 @@ def test_candidate_performance_history_excludes_sessions_without_opt_in():
         );
         CREATE TABLE technical_session_answers (
             id INTEGER PRIMARY KEY, session_id TEXT, question_id TEXT,
-            score INTEGER, answered_at INTEGER
+            score INTEGER, answered_at INTEGER, method TEXT
         );
         """
     )
@@ -170,8 +170,8 @@ def test_candidate_performance_history_excludes_sessions_without_opt_in():
         connection.execute(
             """
             INSERT INTO technical_session_answers
-                (session_id, question_id, score, answered_at)
-            VALUES (?, ?, ?, 1)
+                (session_id, question_id, score, answered_at, method)
+            VALUES (?, ?, ?, 1, 'LLM evaluation')
             """,
             (session_id, question_id, score),
         )
@@ -179,6 +179,10 @@ def test_candidate_performance_history_excludes_sessions_without_opt_in():
     assert _candidate_performance_history(connection, 42) == [
         {"topic": "SQL", "difficulty": "Medium", "score": 80}
     ]
+    connection.execute(
+        "UPDATE technical_session_answers SET method = 'Multiple-choice' WHERE session_id = 'opted-in'"
+    )
+    assert _candidate_performance_history(connection, 42) == []
     connection.close()
 
 

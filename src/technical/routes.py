@@ -19,6 +19,7 @@ from src.evaluator import AnswerEvaluator
 from src.models import Question
 from src.question_generator import QuestionGenerationError, QuestionGenerator
 from src.question_banks import TECHNICAL_QUESTIONS
+from src.research.routes import research_study_config
 from src.technical.adaptive import select_next_technical_question
 
 router = APIRouter(prefix="/candidate/practice/technical", tags=["candidate technical interview"])
@@ -32,6 +33,10 @@ class TechnicalSessionCreateRequest(BaseModel):
     topic: str | None = None
     total_questions: int = Field(default=5, alias="totalQuestions", ge=1, le=10)
     personalized_learning: bool = Field(default=False, alias="personalizedLearning")
+    research_consent: bool = Field(default=False, alias="researchConsent")
+    research_consent_version: str | None = Field(
+        default=None, alias="researchConsentVersion", max_length=40
+    )
 
 
 class TechnicalQuestionResponse(BaseModel):
@@ -165,7 +170,9 @@ def _candidate_performance_history(
         FROM technical_session_answers AS answer
         JOIN technical_interview_sessions AS session
             ON session.id = answer.session_id
-        WHERE session.user_id = ? AND session.personalized_learning = 1
+        WHERE session.user_id = ?
+            AND session.personalized_learning = 1
+            AND answer.method = 'LLM evaluation'
         ORDER BY answer.answered_at, answer.id
         """,
         (user_id,),
@@ -317,6 +324,24 @@ def create_session(
     user: Annotated[User, Depends(require_role(UserRole.CANDIDATE))],
     connection: Annotated[sqlite3.Connection, Depends(get_database)],
 ) -> TechnicalSessionResponse:
+    if payload.research_consent:
+        study = research_study_config()
+        if not study.enabled:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Research collection is disabled pending approved study configuration.",
+            )
+        if payload.research_consent_version != study.consent_version:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Research consent must match the active consent version.",
+            )
+    elif payload.research_consent_version is not None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A research consent version requires explicit consent.",
+        )
+
     session_id = str(uuid.uuid4())
     now = int(time.time())
     topic = payload.topic or "General"
@@ -344,8 +369,9 @@ def create_session(
             """
             INSERT INTO technical_interview_sessions
             (id, user_id, target_role, experience_level, topic, status, total_questions,
-             current_index, started_at, personalized_learning, personalized_learning_consent_at)
-            VALUES (?, ?, ?, ?, ?, 'IN_PROGRESS', ?, 0, ?, ?, ?)
+             current_index, started_at, personalized_learning, personalized_learning_consent_at,
+             research_consent, research_consent_version, research_consent_at)
+            VALUES (?, ?, ?, ?, ?, 'IN_PROGRESS', ?, 0, ?, ?, ?, ?, ?, ?)
             """,
             (
                 session_id,
@@ -357,6 +383,9 @@ def create_session(
                 now,
                 int(payload.personalized_learning),
                 now if payload.personalized_learning else None,
+                int(payload.research_consent),
+                payload.research_consent_version if payload.research_consent else None,
+                now if payload.research_consent else None,
             ),
         )
         connection.execute(
